@@ -70,7 +70,8 @@ def fetch_all() -> tuple[list[dict], list[dict]]:
         d, m, y = (int(x) for x in info.get("fecha", "1/1/1900").split("/"))
         vid = path.rsplit("/", 1)[-1].removesuffix(".json")
         event = {"id": vid, "date": date(y, m, d), "question": info.get("titulo"),
-                 "description": info.get("textoExpediente") or info.get("titulo"), "result": None}
+                 "description": info.get("textoExpediente") or info.get("titulo"),
+                 "result": "Passed" if (totals := data.get("totales", {})).get("afavor", 0) > totals.get("enContra", 0) else "Failed"}
         casts = [{"event_id": vid, "member_id": _name(v["diputado"]), "option": _OPTIONS[v["voto"]],
                   "name": _name(v["diputado"]), "party": v.get("grupo")}
                  for v in data.get("votaciones", []) if v.get("voto") in _OPTIONS and v.get("diputado")]

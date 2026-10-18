@@ -1332,7 +1332,7 @@ def run_insights() -> dict[str, int]:
     from packages.scoring import insights
 
     leaders = {_literal_or(iso).upper(): wikidata_world._iri_tail(q) for iso, q in wikidata_world._query_tsv(
-        'SELECT ?iso ?q WHERE { VALUES ?iso { "US" "BR" "GB" "CA" "DE" "FR" } ?c wdt:P297 ?iso ; wdt:P6 ?q }')}
+        'SELECT ?iso ?q WHERE { VALUES ?iso { "US" "BR" "GB" "CA" "DE" "FR" "ES" } ?c wdt:P297 ?iso ; wdt:P6 ?q }')}
     now = datetime.now(timezone.utc)
     with get_session() as session:
         charts = {"countries": insights.countries(session), "laws": insights.laws(session),
