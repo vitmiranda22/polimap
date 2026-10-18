@@ -16,13 +16,14 @@ from sqlalchemy import func, select, text, update
 
 from packages.core.db import get_session, settings
 from packages.core.schemas.canonical import (
+    CanonicalBill,
     CanonicalParty,
     CanonicalPerson,
     CanonicalTerm,
     CanonicalVoteCast,
     CanonicalVoteEvent,
 )
-from packages.ingest.connectors import br_camara, br_senado, br_tse, ca_commons, de_bundestag, eu_parliament, fi_kuntavaalit, fr_assemblee, fr_municipales, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_world
+from packages.ingest.connectors import br_bills, br_camara, br_senado, br_tse, ca_commons, de_bundestag, es_congreso, eu_parliament, fi_kuntavaalit, fr_assemblee, fr_municipales, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_world
 from packages.ingest.connectors.us_congress import FIRST_CONGRESS_COVERED, USCongressConnector
 from packages.ingest.connectors.us_voteview import CURRENT_CONGRESS, USVoteviewConnector
 from packages.ingest.connectors.wikidata import WikidataConnector
@@ -37,6 +38,7 @@ from packages.ingest.repository import (
     DE_BUNDESTAG_ID,
     FR_ASSEMBLEE_ID,
     BR_SENATE_ID,
+    ES_CONGRESO_ID,
     US_EXECUTIVE_ID,
     EP_ID,
     _match_by_name,
@@ -804,6 +806,21 @@ def run_br_senate() -> dict[str, int]:
     return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
 
 
+_ES_LEFT = ("GS", "GSUMAR", "GR", "GEH Bildu", "GCUP-EC-GC", "GCUP-EC-GC (Unidas Podemos)")
+_ES_RIGHT = ("GP", "GVOX")
+
+
+def run_es_congreso() -> dict[str, int]:
+    """Spain's Congreso recorded votes since December 2019, then one placement
+    per deputy per legislature, from the left groups (Socialists, Sumar /
+    Unidas Podemos, ERC, Bildu) to the right ones (PP, Vox), each weighted equally."""
+    events, casts = es_congreso.fetch_all()
+    person_ids = _import_roll_calls("ES Congreso", ES_CONGRESO_ID, "ES", "congreso", None, events, casts)
+    periods = {k: (start, end or date.today()) for k, (start, end) in es_congreso.LEGISLATURES.items()}
+    placed = _score_chamber(ES_CONGRESO_ID, periods, "congreso-svd", _ES_LEFT, _ES_RIGHT)
+    return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
+
+
 def run_uk_commons() -> dict[str, int]:
     """UK House of Commons divisions since late 2016, then one placement per
     MP per parliament, turned to run from the left parties (Labour, Greens,
@@ -1415,6 +1432,47 @@ def run_nokken_poole() -> int:
     return len(rows)
 
 
+_BR_BILLS_DONE = Path(__file__).resolve().parents[2] / "br_bills_done.txt"
+
+
+def run_br_bills() -> int:
+    """Bills in Brazil's Chamber since 2003 (PL, PLP, PEC) and who wrote them,
+    linked to deputies through their Chamber ID. Resumable per year
+    (br_bills_done.txt); the current year always reruns."""
+    done = set(_BR_BILLS_DONE.read_text().split()) if _BR_BILLS_DONE.exists() else set()
+    this_year = date.today().year
+    total = 0
+    with get_session() as session:
+        deputies = dict(session.execute(text(
+            "SELECT source_ids->>'camara', id FROM person WHERE source_ids ? 'camara'")).all())
+        for year in range(br_bills.FIRST_YEAR, this_year + 1):
+            if str(year) in done and year != this_year:
+                continue
+            bills, authors = br_bills.fetch_year(year)
+            ids: dict[str, uuid.UUID] = {}
+            for start in range(0, len(bills), 1000):
+                chunk = bills[start : start + 1000]
+                ids.update(bulk_upsert_bills(session, [
+                    CanonicalBill(external_id=b["external_id"], chamber="BR Chamber", title=b["title"][:2000],
+                                  summary=b["summary"], introduced_date=b["introduced_date"], enacted_date=b["enacted_date"],
+                                  status=b["status"], full_text_url=b["url"], source_ids={"camara": b["camara_id"]})
+                    for b in chunk
+                ]))
+            by_camara = {b["camara_id"]: ids[b["external_id"]] for b in bills if b["external_id"] in ids}
+            links = list({(by_camara[a["camara_id"]], deputies[a["deputy_id"]], a["kind"]): {
+                "bill_id": by_camara[a["camara_id"]], "person_id": deputies[a["deputy_id"]], "kind": a["kind"]}
+                for a in authors if a["camara_id"] in by_camara and a["deputy_id"] in deputies}.values())
+            for start in range(0, len(links), 5000):
+                bulk_insert_sponsorships(session, links[start : start + 5000])
+            session.commit()
+            with _BR_BILLS_DONE.open("a") as f:
+                f.write(f"{year}\n")
+            total += len(bills)
+            print(f"br bills: {year}: {len(bills)} bills, {len(links)} author links, "
+                  f"{sum(1 for b in bills if b['enacted_date'])} became law")
+    return total
+
+
 def run_link_parties() -> int:
     """People with no Wikidata party but a party on their term record (Voteview,
     Open States, Brazil's Chamber name parties as plain text): link them to the
@@ -1810,7 +1868,7 @@ if __name__ == "__main__":
     result = {
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
-        "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "authority": run_authority_scores,
+        "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "br-bills": run_br_bills, "authority": run_authority_scores,
     }.get(
         sys.argv[1] if sys.argv[1:] else "", run_phase1
     )()

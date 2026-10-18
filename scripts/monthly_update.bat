@@ -24,12 +24,14 @@ for %%S in (
     nokken-poole
     brazil
     brazil-scores
+    br-bills
     br-senate
     eu
     uk
     ca
     de
     fr
+    es
     executive
     merge
     affiliations

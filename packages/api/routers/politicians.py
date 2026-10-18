@@ -214,11 +214,14 @@ def _ordinal(n: int) -> str:
 
 
 def _bill_out(b: Bill) -> BillOut:
-    code, congress = b.external_id.rsplit("-", 1)
+    code, tail = b.external_id.rsplit("-", 1)
     split = len(code.rstrip("0123456789"))
+    # Brazil numbers bills per year ("PL 4148/2023"), the US per Congress ("HR 1234 (118th Congress)")
+    number = (f"{code[:split]} {code[split:]}/{tail}" if "camara" in (b.source_ids or {})
+              else f"{code[:split].upper()} {code[split:]} ({_ordinal(int(tail))} Congress)")
     return BillOut(
         id=b.id,
-        bill_number=f"{code[:split].upper()} {code[split:]} ({_ordinal(int(congress))} Congress)",
+        bill_number=number,
         title=b.title,
         introduced_date=b.introduced_date,
         enacted_date=b.enacted_date,

@@ -20,12 +20,13 @@ _CHAMBERS = {  # national chambers with roll calls, and the country whose govern
     "00000000-0000-0000-0000-000000000002": "US", "00000000-0000-0000-0000-000000000005": "BR",
     "00000000-0000-0000-0000-000000000007": "GB", "00000000-0000-0000-0000-000000000008": "CA",
     "00000000-0000-0000-0000-000000000009": "DE", "00000000-0000-0000-0000-000000000012": "FR",
+    "00000000-0000-0000-0000-000000000014": "ES",
 }
 
 
 _SHORT = {"French National Assembly": "France", "UK House of Commons": "UK", "Canada House of Commons": "Canada",
           "Brazil Chamber of Deputies": "Brazil", "Brazil Federal Senate": "Brazil Senate", "German Bundestag": "Germany",
-          "European Parliament": "EU"}
+          "European Parliament": "EU", "Spain Congress of Deputies": "Spain"}
 
 
 def _f(v) -> float | None:
