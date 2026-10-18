@@ -9,7 +9,15 @@ export const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.
 /** The one political compass every politician is shown on, with the same
  *  labels in every country: left/right across, libertarian/authoritarian up.
  *  Only the politician is drawn; an unknown axis is a dashed line, not a guess. */
-export default function Compass({ data, name }: { data: CompassData; name: string }) {
+export default function Compass({
+  data,
+  name,
+  other,
+}: {
+  data: CompassData;
+  name: string;
+  other?: { name: string; x: number; y: number }; // a second person, drawn in orange (compare page)
+}) {
   const { x, y } = data;
   const placed = x !== null || y !== null;
   const labelLeft = (x ?? 0) > 0.4; // keep the name inside the square
@@ -59,6 +67,21 @@ export default function Compass({ data, name }: { data: CompassData; name: strin
             className="absolute h-[22px] w-[22px] -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-accent bg-white"
             style={{ left: left(data.label_x), top: top(data.label_y) }}
           />
+        </>
+      )}
+      {other && (
+        <>
+          <span
+            aria-hidden
+            className="absolute h-[26px] w-[26px] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-white bg-[#C2571A] shadow-[0_0_0_2px_#C2571A] transition-[left,top] duration-300 ease-out"
+            style={{ left: left(other.x), top: top(other.y) }}
+          />
+          <span
+            className="absolute whitespace-nowrap bg-white px-2 py-0.5 font-display text-base font-extrabold text-[#9A4413] transition-[left,top] duration-300 ease-out"
+            style={{ left: left(other.x), top: top(other.y), transform: `translate(${other.x > 0.4 ? "calc(-100% - 22px)" : "22px"}, 50%)` }}
+          >
+            {other.name}
+          </span>
         </>
       )}
       {placed ? (

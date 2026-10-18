@@ -6,17 +6,20 @@ import { searchPoliticians, type PoliticianSummary } from "@/lib/api";
 import Avatar from "./Avatar";
 
 /** Name box with suggestions as you type (typos tolerated by the API).
- *  `country` scopes it to one country; `dark` styles the label for a dark band. */
+ *  `country` scopes it to one country; `dark` styles the label for a dark band;
+ *  `hrefTemplate` ("/compare?a=X&b={id}") changes where picking someone goes. */
 export default function PoliticianSearch({
   country,
   label,
   placeholder,
   dark = false,
+  hrefTemplate = "/politicians/{id}",
 }: {
   country?: string;
   label: string;
   placeholder: string;
   dark?: boolean;
+  hrefTemplate?: string;
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -51,7 +54,7 @@ export default function PoliticianSearch({
     };
   }, [query, country]);
 
-  const choose = (p: PoliticianSummary) => router.push(`/politicians/${p.id}`);
+  const choose = (p: PoliticianSummary) => router.push(hrefTemplate.replace("{id}", p.id));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (!open || suggestions.length === 0) return;

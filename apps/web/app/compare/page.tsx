@@ -1,0 +1,102 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { getPolitician, getPoliticianCompass, type Compass as CompassData, type PoliticianDetail } from "@/lib/api";
+import Avatar from "../components/Avatar";
+import PoliticianSearch from "../components/PoliticianSearch";
+import SiteNav from "../components/SiteNav";
+import Compass, { signed } from "../politicians/[id]/Compass";
+
+type Side = { p: PoliticianDetail; c: CompassData } | null;
+
+async function load(id?: string): Promise<Side> {
+  if (!id) return null;
+  const [p, c] = await Promise.all([getPolitician(id).catch(() => null), getPoliticianCompass(id).catch(() => null)]);
+  return p && c ? { p, c } : null;
+}
+
+export async function generateMetadata({ searchParams }: { searchParams: Promise<{ a?: string; b?: string }> }): Promise<Metadata> {
+  const { a, b } = await searchParams;
+  const [A, B] = await Promise.all([load(a), load(b)]);
+  return { title: A && B ? `${A.p.full_name} vs. ${B.p.full_name}` : "Compare two politicians", robots: { index: false } };
+}
+
+/** Two politicians on one compass, with their scores side by side. */
+export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string; b?: string }> }) {
+  const { a, b } = await searchParams;
+  const [A, B] = await Promise.all([load(a), load(b)]);
+  const empty: CompassData = { x: null, y: null, x_basis: null, y_basis: null };
+  const bOnCompass = B && B.c.x !== null && B.c.y !== null ? { name: B.p.full_name, x: B.c.x, y: B.c.y } : undefined;
+
+  return (
+    <div className="bg-[#F6F3EE]">
+      <header className="mx-auto max-w-[1160px] px-6">
+        <SiteNav />
+        <div className="flex flex-col gap-3 border-b-2 border-ink pb-8 pt-4">
+          <h1 className="font-display text-[clamp(44px,7vw,84px)] font-black leading-[0.9] tracking-[-0.02em] [font-stretch:78%]">
+            {A && B ? `${A.p.full_name} vs. ${B.p.full_name}` : "Compare two politicians"}
+          </h1>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-[1160px] flex-col gap-12 px-6 py-10 pb-16">
+        <div className="grid gap-6 md:grid-cols-2">
+          {[
+            { side: A, key: "a", other: b, color: "border-accent" },
+            { side: B, key: "b", other: a, color: "border-[#C2571A]" },
+          ].map(({ side, key, other, color }) => (
+            <div key={key} className={`flex flex-col gap-4 border-t-4 ${color} bg-white p-5`}>
+              {side ? (
+                <Link href={`/politicians/${side.p.id}`} className="flex items-center gap-4">
+                  <Avatar src={side.p.photo_url} alt={side.p.full_name} className="h-20 w-16 flex-none !bg-[#DDD5C7]" />
+                  <span className="flex flex-col">
+                    <span className="font-display text-2xl font-extrabold leading-tight">{side.p.full_name}</span>
+                    <span className="text-sm text-[#6A6458]">{[side.p.chamber, side.p.party_name, side.p.country_name].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </Link>
+              ) : (
+                <span className="text-[#6A6458]">Pick a politician</span>
+              )}
+              <PoliticianSearch
+                label={side ? "Change" : "Search"}
+                placeholder="Search by name"
+                hrefTemplate={key === "a" ? `/compare?a={id}${other ? `&b=${other}` : ""}` : `/compare?${other ? `a=${other}&` : ""}b={id}`}
+              />
+            </div>
+          ))}
+        </div>
+
+        {(A || B) && (
+          <section aria-labelledby="both" className="flex flex-col gap-6">
+            <h2 id="both" className="font-display text-[30px] font-extrabold">Where they stand</h2>
+            <div className="flex flex-wrap gap-12">
+              <div className="min-w-0 flex-[999_1_520px]">
+                <Compass data={A ? { ...A.c, label_x: null, label_y: null } : empty} name={A?.p.full_name ?? ""} other={bOnCompass} />
+              </div>
+              <table className="h-fit flex-[1_1_320px] border-collapse text-left">
+                <thead>
+                  <tr className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
+                    <th className="border-b-2 border-ink py-2 font-medium" />
+                    <th className="border-b-2 border-ink px-3 py-2 font-medium text-accent">{A?.p.full_name ?? "—"}</th>
+                    <th className="border-b-2 border-ink px-3 py-2 font-medium text-[#9A4413]">{B?.p.full_name ?? "—"}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    ["Left – right", A?.c.x, B?.c.x],
+                    ["Libertarian – authoritarian", A?.c.y, B?.c.y],
+                  ].map(([label, va, vb]) => (
+                    <tr key={label as string}>
+                      <th className="border-b border-[#D9D2C4] py-3 pr-4 text-sm font-semibold">{label}</th>
+                      <td className="border-b border-[#D9D2C4] px-3 py-3 font-display text-3xl font-black">{typeof va === "number" ? signed(va) : "—"}</td>
+                      <td className="border-b border-[#D9D2C4] px-3 py-3 font-display text-3xl font-black">{typeof vb === "number" ? signed(vb) : "—"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+      </main>
+    </div>
+  );
+}

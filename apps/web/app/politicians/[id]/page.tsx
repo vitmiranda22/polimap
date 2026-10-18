@@ -229,6 +229,9 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
         )}
 
         <div className="flex flex-col gap-3 text-sm">
+          <Link href={`/compare?a=${id}`} className="w-fit font-semibold text-accent hover:underline">
+            Compare with another politician →
+          </Link>
           <Link href="/methodology" className="w-fit text-accent hover:underline">
             How these numbers are made
           </Link>
