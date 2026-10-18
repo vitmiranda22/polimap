@@ -1,0 +1,28 @@
+{
+  "vote": {
+    "congress": "119",
+    "chamber": "House",
+    "rollnumber": "1",
+    "icpsr": "14873",
+    "cast_code": "6",
+    "prob": "100.0"
+  },
+  "member": {
+    "congress": "119",
+    "chamber": "House",
+    "icpsr": "14873",
+    "state_abbrev": "CA",
+    "party_code": "100",
+    "bioname": "SOME, Member",
+    "bioguide_id": "S000999"
+  },
+  "rollcall": {
+    "congress": "119",
+    "chamber": "House",
+    "rollnumber": "1",
+    "date": "2025-01-03",
+    "bill_number": "",
+    "vote_result": "Johnson (LA)",
+    "vote_question": "Election of the Speaker"
+  }
+}

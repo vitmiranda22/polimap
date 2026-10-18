@@ -1,0 +1,12 @@
+{
+  "congress": 119,
+  "type": "S",
+  "number": "42",
+  "title": "A bill with no sponsors listed yet.",
+  "introducedDate": null,
+  "url": "https://api.congress.gov/v3/bill/119/s/42?format=json",
+  "latestAction": {
+    "actionDate": "2025-01-15",
+    "text": "Introduced in Senate."
+  }
+}

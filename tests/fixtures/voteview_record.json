@@ -1,0 +1,28 @@
+{
+  "vote": {
+    "congress": "119",
+    "chamber": "House",
+    "rollnumber": "2",
+    "icpsr": "20301",
+    "cast_code": "1",
+    "prob": "99.6"
+  },
+  "member": {
+    "congress": "119",
+    "chamber": "House",
+    "icpsr": "20301",
+    "state_abbrev": "AL",
+    "party_code": "200",
+    "bioname": "ROGERS, Mike Dennis",
+    "bioguide_id": "R000575"
+  },
+  "rollcall": {
+    "congress": "119",
+    "chamber": "House",
+    "rollnumber": "2",
+    "date": "2025-01-03",
+    "bill_number": "HRES5",
+    "vote_result": "Passed",
+    "vote_question": "On Ordering the Previous Question"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q1077594" },
+  "bioguide": { "type": "literal", "value": "M001169" },
+  "dob": {
+    "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+    "type": "literal",
+    "value": "1973-08-03T00:00:00Z"
+  },
+  "image": {
+    "type": "uri",
+    "value": "http://commons.wikimedia.org/wiki/Special:FilePath/Chris%20Murphy%2C%20official%20portrait%2C%20113th%20Congress.jpg"
+  },
+  "personLabel": { "xml:lang": "en", "type": "literal", "value": "Chris Murphy" },
+  "partyLabel": { "xml:lang": "en", "type": "literal", "value": "Democratic Party" },
+  "position": { "type": "uri", "value": "http://www.wikidata.org/entity/Q4416090" },
+  "start": {
+    "datatype": "http://www.w3.org/2001/XMLSchema#dateTime",
+    "type": "literal",
+    "value": "2013-01-03T00:00:00Z"
+  }
+}

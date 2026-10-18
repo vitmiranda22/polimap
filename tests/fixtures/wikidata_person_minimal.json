@@ -1,0 +1,6 @@
+{
+  "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q129751" },
+  "bioguide": { "type": "literal", "value": "B000327" },
+  "personLabel": { "xml:lang": "en", "type": "literal", "value": "Joseph M. Belford" },
+  "position": { "type": "uri", "value": "http://www.wikidata.org/entity/Q13218630" }
+}

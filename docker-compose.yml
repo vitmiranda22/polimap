@@ -1,0 +1,22 @@
+# Local build database. Same major version as Supabase (17) so the finished data
+# moves there with pg_dump / pg_restore. Port 5433 avoids clashing with any
+# other Postgres on this machine.
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: polimap
+      POSTGRES_PASSWORD: polimap
+      POSTGRES_DB: polimap
+    ports:
+      - "5433:5432"
+    volumes:
+      - polimap_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polimap"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  polimap_pg:

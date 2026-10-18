@@ -1,0 +1,10 @@
+{
+  "person": { "type": "uri", "value": "http://www.wikidata.org/entity/Q181763" },
+  "bioguide": { "type": "literal", "value": "D000311" },
+  "dob": {
+    "type": "uri",
+    "value": "http://www.wikidata.org/.well-known/genid/c9930bfa9eaab80ec5504a2fa25c7d87"
+  },
+  "personLabel": { "xml:lang": "en", "type": "literal", "value": "Samuel Dickens" },
+  "position": { "type": "uri", "value": "http://www.wikidata.org/entity/Q13218630" }
+}

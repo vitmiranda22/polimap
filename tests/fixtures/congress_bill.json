@@ -1,0 +1,26 @@
+{
+  "congress": 119,
+  "type": "HR",
+  "number": "1234",
+  "title": "A bill to study the feasibility of a thing.",
+  "introducedDate": "2025-02-10",
+  "url": "https://api.congress.gov/v3/bill/119/hr/1234?format=json",
+  "latestAction": {
+    "actionDate": "2025-03-01",
+    "text": "Referred to the Subcommittee on Oversight."
+  },
+  "summaries": {
+    "count": 1,
+    "text": "This bill directs a federal study on the feasibility of a thing."
+  },
+  "sponsors": [
+    { "bioguideId": "M001169", "fullName": "Murphy, Chris" }
+  ],
+  "cosponsors": {
+    "count": 2,
+    "items": [
+      { "bioguideId": "G000555", "fullName": "Gillibrand, Kirsten" },
+      { "bioguideId": "C000127", "fullName": "Cantwell, Maria" }
+    ]
+  }
+}

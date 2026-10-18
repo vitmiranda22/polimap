@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+
+node_modules/
+.next/
+out/
+
+.DS_Store
+backups/
+world_import_done.txt
+history_import_done.txt
+br_import_done.txt
+api.log
+web.log
+
+# run logs and resumable-progress files
+*.log
+logs/
+*_done.txt
+*_done.prev.txt
