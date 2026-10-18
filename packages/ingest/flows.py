@@ -1556,7 +1556,8 @@ def run_code_votes() -> int:
             f"""SELECT t FROM (SELECT DISTINCT {_VOTE_TEXT} AS t FROM vote_event e
                                UNION SELECT DISTINCT title FROM bill WHERE enacted_date IS NOT NULL
                                UNION SELECT DISTINCT title FROM executive_action) x
-                WHERE t IS NOT NULL AND md5(t) NOT IN (SELECT text_md5 FROM text_coding WHERE model_version = :mv)"""
+                WHERE t IS NOT NULL AND NOT EXISTS (  -- NOT IN against 140k codes degrades to a nested scan
+                    SELECT 1 FROM text_coding c WHERE c.text_md5 = md5(x.t) AND c.model_version = :mv)"""
         ), {"mv": coding.MODEL_VERSION})]
     print(f"coding: {len(texts)} texts to code")
     batches = [texts[i : i + coding.BATCH] for i in range(0, len(texts), coding.BATCH)]
