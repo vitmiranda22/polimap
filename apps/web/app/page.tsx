@@ -3,9 +3,10 @@ import CountryGrid from "./components/CountryGrid";
 import InsightCard from "./components/InsightCard";
 import PoliticianSearch from "./components/PoliticianSearch";
 import SiteNav from "./components/SiteNav";
+import { getNum, getT } from "@/lib/i18n-server";
 
 export default async function HomePage() {
-  const [countries, insights] = await Promise.all([listCountries(), getInsights()]);
+  const [countries, insights, t, num] = await Promise.all([listCountries(), getInsights(), getT(), getNum()]);
   // full records first (they're the richest pages), then by size
   const sorted = [...countries].sort((a, b) => Number(!!b.votes_since) - Number(!!a.votes_since) || b.politicians - a.politicians);
   const total = countries.reduce((n, c) => n + c.politicians, 0);
@@ -18,18 +19,16 @@ export default async function HomePage() {
         <div className="flex flex-wrap items-end gap-10 border-b-2 border-ink pb-10 pt-4">
           <div className="flex flex-[999_1_560px] flex-col gap-5">
             <h1 className="font-display text-[clamp(52px,8vw,96px)] font-black leading-[0.9] tracking-[-0.02em] [font-stretch:78%]">
-              Where the world&apos;s politicians stand.
+              {t("home.title")}
             </h1>
             <p className="max-w-[620px] text-lg leading-relaxed text-[#3B3830]">
-              {total.toLocaleString()} politicians in {countries.length} countries on one compass: left to right on the economy,
-              libertarian to authoritarian on personal freedom. Placed by how they vote, what they sign and the parties they
-              belong to.
+              {t("home.intro", { total, countries: countries.length })}
             </p>
             <dl className="flex flex-wrap gap-8">
               {[
-                [total.toLocaleString(), "Politicians"],
-                [String(countries.length), "Countries"],
-                [oldest ?? "—", "Oldest record"],
+                [num(total), t("home.politicians")],
+                [num(countries.length), t("home.countries")],
+                [oldest ?? "—", t("home.oldest")],
               ].map(([value, label]) => (
                 <div key={label} className="flex flex-col">
                   <dd className="font-display text-4xl font-black">{value}</dd>
@@ -39,7 +38,7 @@ export default async function HomePage() {
             </dl>
           </div>
           <div className="w-full flex-[1_1_340px] sm:max-w-[420px]">
-            <PoliticianSearch label="Search all politicians" placeholder="Search by name" />
+            <PoliticianSearch label={t("search.label")} placeholder={t("search.placeholder")} />
           </div>
         </div>
       </header>
@@ -48,46 +47,46 @@ export default async function HomePage() {
         <div className="grid gap-x-10 gap-y-14 md:grid-cols-2">
           {insights.countries.length > 0 && (
             <InsightCard
-              kicker="Countries"
-              title="Where each country stands, averaging all its politicians"
-              note="Now: every politician on record. Past years: members of the parliaments we have records for."
+              kicker={t("card.countries.kicker")}
+              title={t("card.countries.title")}
+              note={t("card.countries.note")}
               points={insights.countries}
               pointYears={insights.countriesYears}
             />
           )}
           {insights.laws.length > 0 && (
             <InsightCard
-              kicker="Laws passed"
-              title="Which way the laws each parliament passed lean"
-              note="Each year: the laws passed that year (Now: the last 4 years). Left–right: the average position of the members who voted yes. Up–down: what the laws do to personal freedom."
+              kicker={t("card.laws.kicker")}
+              title={t("card.laws.title")}
+              note={t("card.laws.note")}
               points={insights.laws}
               pointYears={insights.lawsYears}
             />
           )}
           {insights.government.length > 0 && (
             <InsightCard
-              kicker="Government vs. opposition"
-              title="The governing party against everyone else in parliament"
-              note="Each year: the governing party's members and everyone else seated. Governing party: the president's (US, Brazil) or the largest group (parliamentary systems)."
+              kicker={t("card.gov.kicker")}
+              title={t("card.gov.title")}
+              note={t("card.gov.note")}
               pairs={insights.government}
               pairYears={insights.governmentYears}
-              pairNames={["Government", "Opposition"]}
+              pairNames={[t("card.gov.a"), t("card.gov.b")]}
             />
           )}
           {insights.gender.length > 0 && (
             <InsightCard
-              kicker="Women vs. men"
-              title="Do women in politics lean differently from men?"
-              note="The average woman and the average man in politics, per country."
+              kicker={t("card.gender.kicker")}
+              title={t("card.gender.title")}
+              note={t("card.gender.note")}
               pairs={insights.gender}
               pairYears={insights.genderYears}
-              pairNames={["Women", "Men"]}
+              pairNames={[t("card.gender.a"), t("card.gender.b")]}
             />
           )}
         </div>
 
         <section aria-labelledby="countries" className="flex flex-col gap-5">
-          <h2 id="countries" className="border-t-2 border-ink pt-4 font-display text-[30px] font-extrabold">Browse by country</h2>
+          <h2 id="countries" className="border-t-2 border-ink pt-4 font-display text-[30px] font-extrabold">{t("home.browse")}</h2>
           <CountryGrid countries={sorted} />
         </section>
       </main>

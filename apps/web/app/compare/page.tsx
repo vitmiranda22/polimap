@@ -5,6 +5,7 @@ import Avatar from "../components/Avatar";
 import PoliticianSearch from "../components/PoliticianSearch";
 import SiteNav from "../components/SiteNav";
 import Compass, { signed } from "../politicians/[id]/Compass";
+import { getT } from "@/lib/i18n-server";
 
 type Side = { p: PoliticianDetail; c: CompassData } | null;
 
@@ -16,14 +17,14 @@ async function load(id?: string): Promise<Side> {
 
 export async function generateMetadata({ searchParams }: { searchParams: Promise<{ a?: string; b?: string }> }): Promise<Metadata> {
   const { a, b } = await searchParams;
-  const [A, B] = await Promise.all([load(a), load(b)]);
-  return { title: A && B ? `${A.p.full_name} vs. ${B.p.full_name}` : "Compare two politicians", robots: { index: false } };
+  const [A, B, t] = await Promise.all([load(a), load(b), getT()]);
+  return { title: A && B ? t("compare.vs", { a: A.p.full_name, b: B.p.full_name }) : t("compare.title"), robots: { index: false } };
 }
 
 /** Two politicians on one compass, with their scores side by side. */
 export default async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string; b?: string }> }) {
   const { a, b } = await searchParams;
-  const [A, B] = await Promise.all([load(a), load(b)]);
+  const [A, B, t] = await Promise.all([load(a), load(b), getT()]);
   const empty: CompassData = { x: null, y: null, x_basis: null, y_basis: null };
   const bOnCompass = B && B.c.x !== null && B.c.y !== null ? { name: B.p.full_name, x: B.c.x, y: B.c.y } : undefined;
 
@@ -33,7 +34,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         <SiteNav />
         <div className="flex flex-col gap-3 border-b-2 border-ink pb-8 pt-4">
           <h1 className="font-display text-[clamp(44px,7vw,84px)] font-black leading-[0.9] tracking-[-0.02em] [font-stretch:78%]">
-            {A && B ? `${A.p.full_name} vs. ${B.p.full_name}` : "Compare two politicians"}
+            {A && B ? t("compare.vs", { a: A.p.full_name, b: B.p.full_name }) : t("compare.title")}
           </h1>
         </div>
       </header>
@@ -54,11 +55,11 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                   </span>
                 </Link>
               ) : (
-                <span className="text-[#6A6458]">Pick a politician</span>
+                <span className="text-[#6A6458]">{t("compare.pick")}</span>
               )}
               <PoliticianSearch
-                label={side ? "Change" : "Search"}
-                placeholder="Search by name"
+                label={side ? t("compare.change") : t("compare.search")}
+                placeholder={t("search.placeholder")}
                 hrefTemplate={key === "a" ? `/compare?a={id}${other ? `&b=${other}` : ""}` : `/compare?${other ? `a=${other}&` : ""}b={id}`}
               />
             </div>
@@ -67,7 +68,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
         {(A || B) && (
           <section aria-labelledby="both" className="flex flex-col gap-6">
-            <h2 id="both" className="font-display text-[30px] font-extrabold">Where they stand</h2>
+            <h2 id="both" className="font-display text-[30px] font-extrabold">{t("profile.stands")}</h2>
             <div className="flex flex-wrap gap-12">
               <div className="min-w-0 flex-[999_1_520px]">
                 <Compass data={A ? { ...A.c, label_x: null, label_y: null } : empty} name={A?.p.full_name ?? ""} other={bOnCompass} />
@@ -82,8 +83,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                 </thead>
                 <tbody>
                   {[
-                    ["Left – right", A?.c.x, B?.c.x],
-                    ["Libertarian – authoritarian", A?.c.y, B?.c.y],
+                    [t("profile.lr"), A?.c.x, B?.c.x],
+                    [t("profile.la"), A?.c.y, B?.c.y],
                   ].map(([label, va, vb]) => (
                     <tr key={label as string}>
                       <th className="border-b border-[#D9D2C4] py-3 pr-4 text-sm font-semibold">{label}</th>

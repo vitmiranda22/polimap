@@ -3,11 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { coverageLabel, type Country } from "@/lib/api";
+import type { Key } from "@/lib/i18n";
+import { useNum, useT } from "./I18n";
 
 const CONTINENTS = ["Africa", "Americas", "Asia", "Europe", "Oceania"];
 
 /** Every country as a card; continent buttons and a name/ISO box narrow it down. */
 export default function CountryGrid({ countries }: { countries: Country[] }) {
+  const t = useT();
+  const num = useNum();
   const [filter, setFilter] = useState("");
   const [continent, setContinent] = useState<string | null>(null);
   const f = filter.trim().toLowerCase();
@@ -27,19 +31,19 @@ export default function CountryGrid({ countries }: { countries: Country[] }) {
               onClick={() => setContinent(c)}
               className={`min-h-11 border-2 border-ink px-4 font-semibold ${continent === c ? "bg-ink text-white" : "bg-transparent text-ink hover:bg-white"}`}
             >
-              {c ?? "All"}
+              {c ? t(`cont.${c}` as Key) : t("grid.all")}
             </button>
           ))}
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="country-filter" className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
-            Filter countries
+            {t("grid.filter")}
           </label>
           <input
             id="country-filter"
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
-            placeholder="e.g. Brazil or BR"
+            placeholder={t("grid.filterPlaceholder")}
             className="h-11 w-72 max-w-full border border-[#B9B1A2] bg-white px-3"
           />
         </div>
@@ -59,16 +63,16 @@ export default function CountryGrid({ countries }: { countries: Country[] }) {
                   <span className="font-mono text-xs text-[#6A6458]">{c.iso2}</span>
                 </span>
                 <span className="flex items-baseline gap-2">
-                  <span className="font-mono text-[22px]">{c.politicians.toLocaleString()}</span>
-                  <span className="text-sm text-[#6A6458]">politicians</span>
+                  <span className="font-mono text-[22px]">{num(c.politicians)}</span>
+                  <span className="text-sm text-[#6A6458]">{t("grid.politicians")}</span>
                 </span>
-                {coverage && <span className="font-mono text-xs uppercase tracking-[0.08em] text-accent">Votes · {coverage}</span>}
+                {coverage && <span className="font-mono text-xs uppercase tracking-[0.08em] text-accent">{t("grid.votes")} · {t("coverage.since", { year: coverage })}</span>}
               </Link>
             </li>
           );
         })}
       </ul>
-      {shown.length === 0 && <p className="text-[#6A6458]">No country matches.</p>}
+      {shown.length === 0 && <p className="text-[#6A6458]">{t("grid.none")}</p>}
     </div>
   );
 }

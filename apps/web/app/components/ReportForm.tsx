@@ -2,19 +2,21 @@
 
 import { useState } from "react";
 import { API_BASE } from "@/lib/api";
+import { useT } from "./I18n";
 
 /** "Report an error": a short form whose reports land in the database for review. */
 export default function ReportForm({ personId, page }: { personId?: string; page?: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
 
-  if (state === "sent") return <p className="text-sm text-accent">Thanks — we&apos;ll check it.</p>;
+  if (state === "sent") return <p className="text-sm text-accent">{t("report.thanks")}</p>;
   if (!open)
     return (
       <button type="button" onClick={() => setOpen(true)} className="w-fit text-sm text-accent hover:underline">
-        Report an error
+        {t("report.link")}
       </button>
     );
 
@@ -33,7 +35,7 @@ export default function ReportForm({ personId, page }: { personId?: string; page
       }}
     >
       <label htmlFor="report-message" className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
-        What&apos;s wrong?
+        {t("report.what")}
       </label>
       <textarea
         id="report-message"
@@ -43,11 +45,11 @@ export default function ReportForm({ personId, page }: { personId?: string; page
         rows={4}
         value={message}
         onChange={(e) => setMessage(e.target.value)}
-        placeholder="E.g. wrong party, wrong office, a vote that isn't theirs"
+        placeholder={t("report.placeholder")}
         className="border border-[#B9B1A2] bg-white p-3"
       />
       <label htmlFor="report-contact" className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
-        Email (optional, if you want a reply)
+        {t("report.email")}
       </label>
       <input
         id="report-contact"
@@ -59,12 +61,12 @@ export default function ReportForm({ personId, page }: { personId?: string; page
       />
       <div className="flex items-center gap-4">
         <button type="submit" disabled={state === "sending"} className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60">
-          {state === "sending" ? "Sending…" : "Send report"}
+          {state === "sending" ? t("report.sending") : t("report.send")}
         </button>
         <button type="button" onClick={() => setOpen(false)} className="text-sm text-[#6A6458] hover:underline">
-          Cancel
+          {t("report.cancel")}
         </button>
-        {state === "error" && <span className="text-sm text-[#A23434]">Couldn&apos;t send. Try again.</span>}
+        {state === "error" && <span className="text-sm text-[#A23434]">{t("report.error")}</span>}
       </div>
     </form>
   );

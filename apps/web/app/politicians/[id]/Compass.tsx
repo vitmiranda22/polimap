@@ -1,4 +1,7 @@
+"use client";
+
 import type { Compass as CompassData } from "@/lib/api";
+import { useT } from "../../components/I18n";
 
 // x -1..1 -> 0..100% across; y +1 (authoritarian) at the top
 const left = (x: number) => `${((x + 1) / 2) * 100}%`;
@@ -18,6 +21,7 @@ export default function Compass({
   name: string;
   other?: { name: string; x: number; y: number }; // a second person, drawn in orange (compare page)
 }) {
+  const t = useT();
   const { x, y } = data;
   const placed = x !== null || y !== null;
   const labelLeft = (x ?? 0) > 0.4; // keep the name inside the square
@@ -42,10 +46,10 @@ export default function Compass({
       </div>
       <div aria-hidden className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-ink" />
       <div aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink" />
-      <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-sm font-semibold">More authoritarian</span>
-      <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-sm font-semibold">More libertarian</span>
-      <span className="absolute left-3 top-[calc(50%+10px)] text-sm font-semibold">Liberal left</span>
-      <span className="absolute right-3 top-[calc(50%+10px)] text-sm font-semibold">Conservative right</span>
+      <span className="absolute left-1/2 top-3 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-sm font-semibold">{t("compass.auth")}</span>
+      <span className="absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-sm font-semibold">{t("compass.lib")}</span>
+      <span className="absolute left-3 top-[calc(50%+10px)] text-sm font-semibold">{t("compass.left")}</span>
+      <span className="absolute right-3 top-[calc(50%+10px)] text-sm font-semibold">{t("compass.right")}</span>
 
       {x !== null && y === null && (
         <div aria-hidden className="absolute inset-y-0 border-l-2 border-dashed border-accent" style={{ left: left(x) }} />
@@ -103,7 +107,7 @@ export default function Compass({
           </span>
         </>
       ) : (
-        <span className="absolute inset-x-0 top-[calc(50%-34px)] text-center text-sm text-muted">No data on record</span>
+        <span className="absolute inset-x-0 top-[calc(50%-34px)] text-center text-sm text-muted">{t("compass.noData")}</span>
       )}
     </div>
   );

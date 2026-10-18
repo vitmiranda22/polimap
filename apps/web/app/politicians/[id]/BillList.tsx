@@ -2,9 +2,11 @@
 
 import { useState } from "react";
 import { BILL_PAGE_SIZE, getPoliticianBills, type BillListKind, type BillOut } from "@/lib/api";
+import { useT } from "../../components/I18n";
 
 /** Bills (sponsored, enacted, or signed as president), 50 at a time. */
 export default function BillList({ personId, kind, initial }: { personId: string; kind: BillListKind; initial: BillOut[] }) {
+  const t = useT();
   const [bills, setBills] = useState(initial);
   const [more, setMore] = useState(initial.length === BILL_PAGE_SIZE);
   const [loading, setLoading] = useState(false);
@@ -18,7 +20,7 @@ export default function BillList({ personId, kind, initial }: { personId: string
       setBills((b) => [...b, ...page]);
       setMore(page.length === BILL_PAGE_SIZE);
     } catch {
-      setError("Couldn't load more. Check that the API server is running, then try again.");
+      setError(t("error.load"));
     } finally {
       setLoading(false);
     }
@@ -49,7 +51,7 @@ export default function BillList({ personId, kind, initial }: { personId: string
       {error && <p className="text-[#A23434]">{error}</p>}
       {more && (
         <button onClick={loadMore} disabled={loading} className="self-start rounded-xl border border-line bg-white px-5 py-2.5 hover:border-accent disabled:opacity-50">
-          {loading ? "Loading…" : "Load more"}
+          {loading ? t("list.loading") : t("list.loadMore")}
         </button>
       )}
     </div>

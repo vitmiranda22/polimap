@@ -137,9 +137,9 @@ export function listPoliticians(country: string, cursor?: string | null): Promis
   return apiGet(`/v1/politicians?${sp}`);
 }
 
-/** "Since 1789": the year our records start, or null for profile-only countries. */
+/** The year our voting records start ("1789"), or null for profile-only countries. */
 export function coverageLabel(c: Country): string | null {
-  return c.votes_since ? `Since ${c.votes_since.slice(0, 4)}` : null;
+  return c.votes_since ? c.votes_since.slice(0, 4) : null;
 }
 
 export function getPolitician(id: string): Promise<PoliticianDetail> {

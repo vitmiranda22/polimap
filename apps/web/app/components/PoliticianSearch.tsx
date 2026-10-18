@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { searchPoliticians, type PoliticianSummary } from "@/lib/api";
 import Avatar from "./Avatar";
+import { useT } from "./I18n";
 
 /** Name box with suggestions as you type (typos tolerated by the API).
  *  `country` scopes it to one country; `dark` styles the label for a dark band;
@@ -21,6 +22,7 @@ export default function PoliticianSearch({
   dark?: boolean;
   hrefTemplate?: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PoliticianSummary[]>([]);
@@ -45,7 +47,7 @@ export default function PoliticianSearch({
           setError(null);
         })
         .catch(() => {
-          if (!cancelled) setError("Search isn't responding. Check that the API server is running.");
+          if (!cancelled) setError(t("error.search"));
         });
     }, 200);
     return () => {

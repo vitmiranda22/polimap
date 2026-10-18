@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { getPoliticianVotes, VOTE_PAGE_SIZE, type VoteCastOut } from "@/lib/api";
 import { VOTE_BADGE as BADGE } from "@/lib/votes";
+import { useT } from "../../components/I18n";
 
 /** Every vote, newest first, 100 at a time. */
 export default function VoteLog({ personId, initial, total }: { personId: string; initial: VoteCastOut[]; total: number }) {
+  const t = useT();
   const [votes, setVotes] = useState(initial);
   const [more, setMore] = useState(initial.length === VOTE_PAGE_SIZE);
   const [loading, setLoading] = useState(false);
@@ -19,7 +21,7 @@ export default function VoteLog({ personId, initial, total }: { personId: string
       setVotes((v) => [...v, ...page]);
       setMore(page.length === VOTE_PAGE_SIZE);
     } catch {
-      setError("Couldn't load more votes. Check that the API server is running, then try again.");
+      setError(t("error.load"));
     } finally {
       setLoading(false);
     }
@@ -33,12 +35,12 @@ export default function VoteLog({ personId, initial, total }: { personId: string
           return (
             <li key={v.vote_event_id} className="flex items-start justify-between gap-4 border-b border-hairline px-5 py-3.5 last:border-b-0">
               <div className="min-w-0">
-                <div className="font-semibold">{v.description ?? v.question ?? "Untitled vote"}</div>
+                <div className="font-semibold">{v.description ?? v.question ?? t("votes.untitled")}</div>
                 <div className="text-[13px] text-muted">
                   {[v.bill_number, v.description ? v.question : null, v.date, v.result].filter(Boolean).join(" · ")}
                 </div>
               </div>
-              <span className={`shrink-0 rounded-md px-2.5 py-0.5 text-[13px] font-semibold ${badge.className}`}>{badge.label}</span>
+              <span className={`shrink-0 rounded-md px-2.5 py-0.5 text-[13px] font-semibold ${badge.className}`}>{t(badge.label)}</span>
             </li>
           );
         })}
@@ -46,11 +48,11 @@ export default function VoteLog({ personId, initial, total }: { personId: string
       <div className="flex flex-wrap items-center gap-4">
         {more && (
           <button onClick={loadMore} disabled={loading} className="rounded-xl border border-line bg-white px-5 py-2.5 hover:border-accent disabled:opacity-50">
-            {loading ? "Loading…" : "Load more votes"}
+            {loading ? t("list.loading") : t("votes.loadMore")}
           </button>
         )}
         <span className="text-sm text-muted">
-          Showing {votes.length.toLocaleString()} of {total.toLocaleString()}
+          {t("votes.showing", { shown: votes.length, total })}
         </span>
       </div>
       {error && <p className="text-[#A23434]">{error}</p>}

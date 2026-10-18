@@ -19,6 +19,7 @@ import { signed } from "./Compass";
 import ReportForm from "../../components/ReportForm";
 import ShareButton from "../../components/ShareButton";
 import { VOTE_BADGE as BADGE } from "@/lib/votes";
+import { getNum, getT } from "@/lib/i18n-server";
 import VoteLog from "./VoteLog";
 
 export const revalidate = 3600;
@@ -36,11 +37,11 @@ const PARTY_COLORS: [RegExp, string][] = [
 const STALE_YEARS = 12; // an open-ended term older than this is a missing end date, not a seat held today
 
 /** Consecutive terms in the same office merge into one line: "US House, 1987–today". */
-function offices(terms: Term[]): { office: string; from: string; to: string }[] {
+function offices(terms: Term[], today: string): { office: string; from: string; to: string }[] {
   const out: { office: string; from: string; to: string }[] = [];
   const staleBefore = new Date().getFullYear() - STALE_YEARS;
   for (const t of terms.filter((t) => t.start_date)) {
-    const to = t.end_date ? t.end_date.slice(0, 4) : Number(t.start_date!.slice(0, 4)) < staleBefore ? "?" : "today";
+    const to = t.end_date ? t.end_date.slice(0, 4) : Number(t.start_date!.slice(0, 4)) < staleBefore ? "?" : today;
     const last = out[out.length - 1];
     if (last && last.office === t.office) last.to = to;
     else out.push({ office: t.office, from: t.start_date!.slice(0, 4), to });
@@ -76,6 +77,8 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
   }
 
   const isPresident = politician.chamber === "US President";
+  const t = await getT();
+  const num = await getNum();
   const [votes, compass, history, stats, terms, sponsored, enacted, laws] = await Promise.all([
     getPoliticianVotes(id),
     getPoliticianCompass(id),
@@ -91,11 +94,13 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
   const eyebrow = [politician.chamber, current?.district, politician.party_name, politician.country_name].filter(Boolean).join(" · ");
   const summary = [
     stats.votes_total > 0 &&
-      `${stats.votes_total.toLocaleString()} votes cast${stats.first_vote ? ` since ${stats.first_vote.slice(0, 4)}` : ""}.`,
+      (stats.first_vote
+        ? t("profile.votesCast", { n: stats.votes_total, year: stats.first_vote.slice(0, 4) })
+        : t("profile.votesCastNoYear", { n: stats.votes_total })),
     stats.party_line_pct !== null &&
       politician.party_name &&
-      `Votes with the ${politician.party_name} ${Math.round(stats.party_line_pct)}% of the time.`,
-    stats.bills_sponsored > 0 && `Wrote ${stats.bills_sponsored.toLocaleString()} bills; ${stats.bills_enacted} became law.`,
+      t("profile.votesWith", { party: politician.party_name, pct: Math.round(stats.party_line_pct) }),
+    stats.bills_sponsored > 0 && t("profile.wrote", { n: stats.bills_sponsored, m: stats.bills_enacted }),
   ]
     .filter(Boolean)
     .join(" ");
@@ -130,13 +135,13 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
       <main className="mx-auto flex max-w-[1160px] flex-col gap-16 px-6 py-12 pb-16 text-base">
         <div className="flex flex-wrap gap-14">
           <section aria-labelledby="stands" className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
-            <h2 id="stands" className="font-display text-[30px] font-extrabold">Where they stand</h2>
+            <h2 id="stands" className="font-display text-[30px] font-extrabold">{t("profile.stands")}</h2>
             <CompassTimeline data={compass} history={history} name={politician.full_name} />
           </section>
 
           <aside aria-labelledby="latest" className="flex flex-[1_1_320px] flex-col gap-4">
             <h2 id="latest" className="border-t-2 border-ink pt-3 font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
-              {isPresident ? "Latest positions" : "Latest votes"}
+              {t(isPresident ? "profile.latestPositions" : "profile.latestVotes")}
             </h2>
             {votes.length ? (
               <>
@@ -145,10 +150,10 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
                     const badge = BADGE[v.option] ?? BADGE.absent;
                     return (
                       <li key={v.vote_event_id} className="flex gap-3 border-b border-[#D9D2C4] py-3">
-                        <span className={`h-fit flex-none rounded px-2 py-0.5 font-display text-sm font-extrabold ${badge.className}`}>{badge.label}</span>
+                        <span className={`h-fit flex-none rounded px-2 py-0.5 font-display text-sm font-extrabold ${badge.className}`}>{t(badge.label)}</span>
                         <span className="flex min-w-0 flex-col gap-1">
                           <span title={v.description ?? undefined} className="line-clamp-2 font-semibold leading-snug">
-                            {v.description ?? v.question ?? "Untitled vote"}
+                            {v.description ?? v.question ?? t("votes.untitled")}
                           </span>
                           <span className="text-[13px] text-[#6A6458]">{[v.date, v.result].filter(Boolean).join(" · ")}</span>
                         </span>
@@ -157,36 +162,36 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
                   })}
                 </ul>
                 <a href="#votes" className="text-sm text-accent hover:underline">
-                  Every vote ({stats.votes_total.toLocaleString()}) ↓
+                  {t("profile.everyVoteLink", { n: stats.votes_total })}
                 </a>
               </>
             ) : (
-              <p className="text-[17px]">No votes on record.</p>
+              <p className="text-[17px]">{t("profile.noVotes")}</p>
             )}
           </aside>
         </div>
 
         {isPresident && (
           <section aria-labelledby="signed" className="flex flex-col gap-4">
-            <h2 id="signed" className="font-display text-[28px] font-bold">Laws signed</h2>
+            <h2 id="signed" className="font-display text-[28px] font-bold">{t("profile.lawsSigned")}</h2>
             {laws.length ? (
               <BillList personId={id} kind="laws" initial={laws} />
             ) : (
-              <p className="text-muted">No laws on record.</p>
+              <p className="text-muted">{t("profile.noLaws")}</p>
             )}
           </section>
         )}
 
         {enacted.length > 0 && (
           <section aria-labelledby="enacted" className="flex flex-col gap-4">
-            <h2 id="enacted" className="font-display text-[28px] font-bold">Bills they wrote that became law</h2>
+            <h2 id="enacted" className="font-display text-[28px] font-bold">{t("profile.enacted")}</h2>
             <BillList personId={id} kind="enacted" initial={enacted} />
           </section>
         )}
 
         {votes.length > 0 && (
           <section aria-labelledby="votes" className="flex flex-col gap-4">
-            <h2 id="votes" className="font-display text-[28px] font-bold">{isPresident ? "Every position on a roll call" : "Every vote"}</h2>
+            <h2 id="votes" className="font-display text-[28px] font-bold">{t(isPresident ? "profile.everyPosition" : "profile.everyVote")}</h2>
             <VoteLog personId={id} initial={votes} total={stats.votes_total} />
           </section>
         )}
@@ -194,7 +199,7 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
         {sponsored.length > 0 && (
           <section aria-labelledby="sponsored" className="flex flex-col gap-4">
             <h2 id="sponsored" className="font-display text-[28px] font-bold">
-              All bills sponsored <span className="font-sans text-lg font-normal text-muted">{stats.bills_sponsored.toLocaleString()}</span>
+              {t("profile.sponsored")} <span className="font-sans text-lg font-normal text-muted">{num(stats.bills_sponsored)}</span>
             </h2>
             <BillList personId={id} kind="sponsored" initial={sponsored} />
           </section>
@@ -202,23 +207,23 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
 
         {dated.length > 0 && (
           <section aria-labelledby="career" className="flex flex-col gap-4">
-            <h2 id="career" className="font-display text-[28px] font-bold">Career</h2>
-            <div role="img" aria-label={offices(terms).map((o) => `${o.office} ${o.from} to ${o.to}`).join("; ")} className="relative h-10 rounded-md bg-hairline">
-              {dated.map((t, i) => (
+            <h2 id="career" className="font-display text-[28px] font-bold">{t("profile.career")}</h2>
+            <div role="img" aria-label={offices(terms, t("profile.today")).map((o) => `${o.office} ${o.from} to ${o.to}`).join("; ")} className="relative h-10 rounded-md bg-hairline">
+              {dated.map((term, i) => (
                 <span
                   key={i}
-                  title={`${t.office}${t.party_name ? `, ${t.party_name}` : ""}: ${t.start_date} – ${t.end_date ?? "today"}`}
+                  title={`${term.office}${term.party_name ? `, ${term.party_name}` : ""}: ${term.start_date} – ${term.end_date ?? "…"}`}
                   className="absolute inset-y-0 rounded-[3px] border-r-2 border-hairline"
-                  style={{ left: `${pct(t.start_date)}%`, width: `${Math.max(pct(t.end_date) - pct(t.start_date), 0.6)}%`, background: termColor(t) }}
+                  style={{ left: `${pct(term.start_date)}%`, width: `${Math.max(pct(term.end_date) - pct(term.start_date), 0.6)}%`, background: termColor(term) }}
                 />
               ))}
             </div>
             <div className="flex justify-between font-mono text-[13px] text-muted">
               <span>{dated[0].start_date!.slice(0, 4)}</span>
-              <span>today</span>
+              <span>{t("profile.today")}</span>
             </div>
             <ul className="flex flex-col">
-              {offices(terms).map((o, i) => (
+              {offices(terms, t("profile.today")).map((o, i) => (
                 <li key={i} className="flex gap-5 border-b border-hairline py-2.5">
                   <span className="w-28 flex-none font-mono text-sm text-muted">
                     {o.from}–{o.to}
@@ -232,10 +237,10 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
 
         <div className="flex flex-col gap-3 text-sm">
           <Link href={`/compare?a=${id}`} className="w-fit font-semibold text-accent hover:underline">
-            Compare with another politician →
+            {t("profile.compare")}
           </Link>
           <Link href="/methodology" className="w-fit text-accent hover:underline">
-            How these numbers are made
+            {t("profile.how")}
           </Link>
           <ReportForm personId={id} page={`/politicians/${id}`} />
         </div>

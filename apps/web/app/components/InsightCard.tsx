@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { InsightPair, InsightPoint } from "@/lib/api";
+import { useT } from "./I18n";
 
 const fmt = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
 
@@ -37,6 +38,7 @@ export default function InsightCard({
   pointYears?: Record<string, InsightPoint[]>;
   pairYears?: Record<string, InsightPair[]>;
 }) {
+  const t = useT();
   const years = Object.keys(pointYears ?? pairYears ?? {}).sort();
   const stops = [...years, "now"];
   const [i, setI] = useState(stops.length - 1);
@@ -94,10 +96,10 @@ export default function InsightCard({
         </div>
         <div aria-hidden className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-ink" />
         <div aria-hidden className="absolute inset-x-0 top-1/2 h-0.5 -translate-y-1/2 bg-ink" />
-        <span className="absolute left-1/2 top-2.5 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-xs font-semibold">More authoritarian</span>
-        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-xs font-semibold">More libertarian</span>
-        <span className="absolute left-2.5 top-[calc(50%+8px)] text-xs font-semibold">Liberal left</span>
-        <span className="absolute right-2.5 top-[calc(50%+8px)] text-xs font-semibold">Conservative right</span>
+        <span className="absolute left-1/2 top-2.5 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-xs font-semibold">{t("compass.auth")}</span>
+        <span className="absolute bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap bg-white px-2 py-0.5 text-xs font-semibold">{t("compass.lib")}</span>
+        <span className="absolute left-2.5 top-[calc(50%+8px)] text-xs font-semibold">{t("compass.left")}</span>
+        <span className="absolute right-2.5 top-[calc(50%+8px)] text-xs font-semibold">{t("compass.right")}</span>
 
         {shownPairs.map((p) => (
           <span key={`${p.label}-pair`} aria-hidden>
@@ -122,7 +124,7 @@ export default function InsightCard({
           </span>
         ))}
         {shownPoints.length === 0 && shownPairs.length === 0 && (
-          <span className="absolute inset-x-0 top-[calc(50%-34px)] text-center text-sm text-[#6A6458]">No records for {stop}</span>
+          <span className="absolute inset-x-0 top-[calc(50%-34px)] text-center text-sm text-[#6A6458]">{t("chart.noRecords", { year: stop })}</span>
         )}
       </div>
 
@@ -134,7 +136,7 @@ export default function InsightCard({
               if (i >= stops.length - 1) setI(0);
               setPlaying((p) => !p);
             }}
-            aria-label={playing ? "Pause" : "Play through the years"}
+            aria-label={playing ? t("chart.pause") : t("chart.play")}
             className="flex h-11 w-11 flex-none items-center justify-center border-2 border-ink bg-white hover:bg-[#FBFAF7]"
           >
             {playing ? (
@@ -153,16 +155,16 @@ export default function InsightCard({
                 setPlaying(false);
                 setI(Number(e.target.value));
               }}
-              aria-label="Year"
-              aria-valuetext={stop === "now" ? "Today" : stop}
+              aria-label={t("chart.year")}
+              aria-valuetext={stop === "now" ? t("chart.today") : stop}
               className="w-full accent-[#0E6A5A]"
             />
             <div className="flex justify-between font-mono text-[11px] text-[#6A6458]">
               <span>{years[0]}</span>
-              <span>Today</span>
+              <span>{t("chart.today")}</span>
             </div>
           </div>
-          <span className="w-20 flex-none text-right font-display text-[28px] font-black tabular-nums">{stop === "now" ? "Now" : stop}</span>
+          <span className="w-20 flex-none text-right font-display text-[28px] font-black tabular-nums">{stop === "now" ? t("chart.now") : stop}</span>
         </div>
       )}
 
@@ -174,7 +176,7 @@ export default function InsightCard({
       )}
       <p className="text-sm leading-relaxed text-[#6A6458]">
         {note}
-        {r < 1 && ` Zoomed to ±${r.toFixed(2)}.`}
+        {r < 1 && ` ${t("chart.zoom", { r: r.toFixed(2) })}`}
       </p>
     </section>
   );
