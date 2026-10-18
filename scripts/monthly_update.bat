@@ -4,7 +4,8 @@ rem Scores are append-only, so each run adds a new month of history.
 rem Scheduled every 4 weeks (Sunday 3am) by Windows Task Scheduler, "Polimap monthly update"; safe to run by hand.
 cd /d "%~dp0.."
 if not exist logs mkdir logs
-set "LOG=logs\monthly-%DATE:~-4%%DATE:~3,2%.log"
+for /f %%D in ('powershell -NoProfile -Command "Get-Date -Format yyyyMM"') do set "MONTH=%%D"
+set "LOG=logs\monthly-%MONTH%.log"
 set "PYTHONPATH=."
 set "PYTHONIOENCODING=utf-8"
 

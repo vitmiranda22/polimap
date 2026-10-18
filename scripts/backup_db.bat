@@ -5,7 +5,8 @@ rem Keeps the newest 6 copies. Run by the monthly update; safe to run by hand.
 cd /d "%~dp0.."
 if not exist backups mkdir backups
 where docker >nul 2>nul || set "PATH=%ProgramFiles%\Docker\Docker\resources\bin;%PATH%"
-set "OUT=backups\polimap-%DATE:~-4%%DATE:~3,2%%DATE:~0,2%.dump"
+for /f %%D in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd"') do set "TODAY=%%D"
+set "OUT=backups\polimap-%TODAY%.dump"
 docker compose exec -T postgres pg_dump -U polimap -Fc polimap > "%OUT%"
 if errorlevel 1 (
     echo Backup FAILED
