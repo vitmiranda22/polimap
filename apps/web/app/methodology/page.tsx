@@ -1,6 +1,6 @@
 import SiteNav from "../components/SiteNav";
 
-export const metadata = { title: "How scores work · Polimap" };
+export const metadata = { title: "How scores work", description: "How Polimap places every politician on one compass: votes, laws, executive orders, parties and AI coding." };
 
 export default function MethodologyPage() {
   return (

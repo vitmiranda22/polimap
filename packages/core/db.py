@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     govinfo_api_key: str = ""
     open_states_api_key: str = ""
     anthropic_api_key: str = ""
+    cors_origins: str = "http://localhost:3000"  # comma-separated site addresses allowed to call the API
 
 
 settings = Settings()

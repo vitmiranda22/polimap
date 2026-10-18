@@ -11,6 +11,9 @@ set "PYTHONIOENCODING=utf-8"
 where docker >nul 2>nul || set "PATH=%ProgramFiles%\Docker\Docker\resources\bin;%PATH%"
 docker compose up -d --wait postgres >> "%LOG%" 2>&1
 
+rem a full copy of the database before anything changes
+call scripts\backup_db.bat >> "%LOG%" 2>&1
+
 rem the worldwide party/office rescan restarts from scratch each month
 if exist affiliations_done.txt del affiliations_done.txt
 

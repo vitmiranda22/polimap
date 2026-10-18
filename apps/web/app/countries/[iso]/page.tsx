@@ -4,6 +4,17 @@ import PoliticianSearch from "../../components/PoliticianSearch";
 import SiteNav from "../../components/SiteNav";
 import PoliticianList from "./PoliticianList";
 
+export async function generateMetadata({ params }: { params: Promise<{ iso: string }> }) {
+  const { iso } = await params;
+  const country = (await listCountries()).find((c) => c.iso2 === iso.toUpperCase());
+  if (!country) return {};
+  return {
+    title: `Politicians of ${country.name}`,
+    description: `Where ${country.politicians.toLocaleString()} politicians of ${country.name} stand on the political compass, with their votes, parties and offices.`,
+    alternates: { canonical: `/countries/${country.iso2}` },
+  };
+}
+
 export default async function CountryPage({ params }: { params: Promise<{ iso: string }> }) {
   const { iso } = await params;
   const country = (await listCountries()).find((c) => c.iso2 === iso.toUpperCase());

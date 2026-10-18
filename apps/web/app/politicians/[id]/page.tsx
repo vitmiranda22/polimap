@@ -13,7 +13,10 @@ import {
 import Avatar from "../../components/Avatar";
 import SiteNav from "../../components/SiteNav";
 import BillList from "./BillList";
+import type { Metadata } from "next";
 import CompassTimeline from "./CompassTimeline";
+import { signed } from "./Compass";
+import ReportForm from "../../components/ReportForm";
 import { VOTE_BADGE as BADGE } from "@/lib/votes";
 import VoteLog from "./VoteLog";
 
@@ -42,6 +45,23 @@ function offices(terms: Term[]): { office: string; from: string; to: string }[] 
     else out.push({ office: t.office, from: t.start_date!.slice(0, 4), to });
   }
   return out;
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  const [p, compass] = await Promise.all([getPolitician(id).catch(() => null), getPoliticianCompass(id).catch(() => null)]);
+  if (!p) return {};
+  const where = compass && compass.x !== null && compass.y !== null
+    ? ` Left–right ${signed(compass.x)}, libertarian–authoritarian ${signed(compass.y)}.`
+    : "";
+  const role = [p.chamber, p.party_name, p.country_name].filter(Boolean).join(" · ");
+  const description = `${role ? `${role}. ` : ""}Where ${p.full_name} stands on the political compass.${where} Every vote, bill and office on record.`;
+  return {
+    title: `${p.full_name} — where they stand`,
+    description,
+    alternates: { canonical: `/politicians/${id}` },
+    openGraph: { title: `${p.full_name} — where they stand`, description, type: "profile" },
+  };
 }
 
 export default async function PoliticianPage({ params }: { params: Promise<{ id: string }> }) {
@@ -208,11 +228,12 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
           </section>
         )}
 
-        <p className="text-sm text-muted">
-          <Link href="/methodology" className="text-accent hover:underline">
+        <div className="flex flex-col gap-3 text-sm">
+          <Link href="/methodology" className="w-fit text-accent hover:underline">
             How these numbers are made
           </Link>
-        </p>
+          <ReportForm personId={id} page={`/politicians/${id}`} />
+        </div>
       </main>
     </div>
   );
