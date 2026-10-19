@@ -29,6 +29,7 @@ export default function PoliticianSearch({
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const [error, setError] = useState<string | null>(null);
+  const [resultsFor, setResultsFor] = useState(""); // the query the current suggestions answer
 
   useEffect(() => {
     const q = query.trim();
@@ -42,6 +43,7 @@ export default function PoliticianSearch({
         .then((page) => {
           if (cancelled) return;
           setSuggestions(page.items);
+          setResultsFor(q);
           setActive(-1);
           setOpen(true);
           setError(null);
@@ -59,6 +61,12 @@ export default function PoliticianSearch({
   const choose = (p: PoliticianSummary) => router.push(hrefTemplate.replace("{id}", p.id));
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    // Enter on a name nobody matches: straight to suggesting them (only once the search has answered for this exact text)
+    if (e.key === "Enter" && suggestions.length === 0 && query.trim().length >= 2 && resultsFor === query.trim()) {
+      e.preventDefault();
+      router.push(`/suggest?name=${encodeURIComponent(query.trim())}`);
+      return;
+    }
     if (!open || suggestions.length === 0) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();

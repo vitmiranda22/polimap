@@ -44,6 +44,11 @@ export default function SearchBox({
         placeholderTextColor={C.muted}
         accessibilityLabel={placeholder}
         autoCorrect={false}
+        returnKeyType="search"
+        onSubmitEditing={() => {
+          // submitting a name nobody matches opens the site's suggest form
+          if (!loading && q.trim().length >= 2 && items.length === 0) Linking.openURL(`${SITE_URL}/suggest?name=${encodeURIComponent(q.trim())}`);
+        }}
         style={{ minHeight: 48, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, paddingHorizontal: 14, fontSize: 17, color: C.ink }}
       />
       {loading && <ActivityIndicator color={C.accent} />}
