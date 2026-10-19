@@ -5,6 +5,17 @@ export type Lang = keyof typeof LANGS;
 export const DEFAULT_LANG: Lang = "en";
 const LOCALES: Record<Lang, string> = { en: "en-US", pt: "pt-BR", es: "es-ES", fr: "fr-FR" };
 
+/** A chart label in full: country codes ("IT") become the country's name in the reader's language;
+ *  other labels ("US House") stay as they are. */
+export function placeName(lang: Lang, label: string): string {
+  if (!/^[A-Z]{2}$/.test(label)) return label;
+  try {
+    return new Intl.DisplayNames([LOCALES[lang]], { type: "region" }).of(label) ?? label;
+  } catch {
+    return label;
+  }
+}
+
 /** A number written the reader's way ("745,556" / "745.556" / "745 556"); same on server and browser. */
 export function formatNumber(lang: Lang, n: number): string {
   return n.toLocaleString(LOCALES[lang]);

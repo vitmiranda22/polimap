@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { getInsights, listCountries } from "@/lib/api";
+import { placeName } from "@/lib/i18n";
 import { OgCompass, OG_SIZE, ogFonts } from "@/lib/og";
 
 export const size = OG_SIZE;
@@ -33,7 +34,7 @@ export default async function Image() {
             <div style={{ fontSize: 26, fontWeight: 800 }}>Polimap</div>
           </div>
         </div>
-        <OgCompass box={box} dots={insights.countries.slice(0, 9).map((c) => ({ x: c.x * 2, y: c.y * 2, label: c.label }))} />
+        <OgCompass box={box} dots={insights.countries.slice(0, 9).map((c) => ({ x: c.x * 2, y: c.y * 2, label: placeName("en", c.label) }))} />
       </div>
     ),
     { ...size, fonts },
