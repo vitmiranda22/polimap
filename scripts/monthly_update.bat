@@ -18,7 +18,9 @@ call scripts\backup_db.bat >> "%LOG%" 2>&1
 rem the worldwide party/office rescan restarts from scratch each month
 if exist affiliations_done.txt del affiliations_done.txt
 
+rem readers' suggested politicians: looked up on Wikidata, listed in reports\suggestions-<date>.md for review
 for %%S in (
+    suggestions
     history
     scores-history
     nokken-poole

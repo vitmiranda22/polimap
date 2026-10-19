@@ -24,3 +24,6 @@ web.log
 logs/
 *_done.txt
 *_done.prev.txt
+
+# monthly review reports (reader-submitted text)
+reports/

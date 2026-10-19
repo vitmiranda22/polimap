@@ -12,6 +12,8 @@ export default async function SiteFooter() {
           <Link href="/methodology" className="hover:underline">{t("nav.how")}</Link>
           <Link href="/sources" className="hover:underline">{t("footer.sources")}</Link>
           <Link href="/sources#report" className="hover:underline">{t("footer.report")}</Link>
+          <Link href="/suggest" className="hover:underline">{t("footer.suggest")}</Link>
+          <Link href="/privacy" className="hover:underline">{t("footer.privacy")}</Link>
         </nav>
       </div>
     </footer>

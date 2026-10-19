@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     open_states_api_key: str = ""
     anthropic_api_key: str = ""
     cors_origins: str = "http://localhost:3000"  # comma-separated site addresses allowed to call the API
+    ip_salt: str = "polimap-dev"  # salts the stored hashes of form senders' addresses; set a random one when deployed
 
 
 settings = Settings()

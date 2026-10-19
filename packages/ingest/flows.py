@@ -23,7 +23,7 @@ from packages.core.schemas.canonical import (
     CanonicalVoteCast,
     CanonicalVoteEvent,
 )
-from packages.ingest.connectors import br_bills, br_camara, br_senado, br_tse, ca_commons, de_bundestag, es_congreso, eu_parliament, fi_kuntavaalit, fr_assemblee, fr_municipales, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_world
+from packages.ingest.connectors import br_bills, br_camara, br_senado, br_tse, ca_commons, de_bundestag, es_congreso, eu_parliament, fi_kuntavaalit, fr_assemblee, fr_municipales, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_lookup, wikidata_world
 from packages.ingest.connectors.us_congress import FIRST_CONGRESS_COVERED, USCongressConnector
 from packages.ingest.connectors.us_voteview import CURRENT_CONGRESS, USVoteviewConnector
 from packages.ingest.connectors.wikidata import WikidataConnector
@@ -1854,6 +1854,155 @@ def run_state_legislators() -> int:
     return len(people)
 
 
+_REPORTS = Path(__file__).resolve().parents[2] / "reports"
+
+
+def run_suggestions() -> str:
+    """Monthly: looks up every new reader suggestion on Wikidata, then writes the
+    review report (reports/suggestions-YYYY-MM-DD.md). Nobody is added here;
+    see run_suggestions_approve."""
+    countries = {c["qid"]: (c["iso2"], c["name"]) for c in wikidata_world.fetch_countries()}
+    with get_session() as session:
+        # the privacy page promises reader submissions are gone after 12 months at the latest
+        for table in ("report", "suggestion"):
+            session.execute(text(f"DELETE FROM {table} WHERE created_at < now() - interval '12 months'"))
+        session.commit()
+        groups = session.execute(text(
+            "SELECT lower(name) AS key, coalesce(lower(country), '') AS ckey, min(name) AS name, min(country) AS country, "
+            "min(link) AS link FROM suggestion WHERE status = 'pending' GROUP BY 1, 2")).all()
+        for g in groups:
+            qid = wikidata_lookup.qid_from_link(g.link)
+            candidates = wikidata_lookup.describe([qid] if qid else wikidata_lookup.search_humans(g.name))
+            listed = {r[0] for r in session.execute(text("SELECT wikidata_qid FROM person WHERE wikidata_qid = ANY(:q)"),
+                                                    {"q": [c["qid"] for c in candidates]})}
+            status, chosen = wikidata_lookup.classify(g.country, candidates, countries, listed)
+            for c in candidates:  # country names for the report
+                c["countries"] = [countries.get(q, (q, q))[1] for q in c["countries"]]
+            session.execute(text(
+                "UPDATE suggestion SET status = :s, wikidata_qid = :q, candidates = CAST(:c AS json), checked_at = now(), "
+                "person_id = (SELECT id FROM person WHERE wikidata_qid = :q) "
+                "WHERE status = 'pending' AND lower(name) = :k AND coalesce(lower(country), '') = :ck"),
+                {"s": status, "q": chosen["qid"] if chosen else None, "c": json.dumps(candidates), "k": g.key, "ck": g.ckey})
+            session.commit()
+            time.sleep(1)  # Wikidata etiquette
+        print(f"suggestions: {len(groups)} new names checked")
+        return _write_suggestion_report(session)
+
+
+def _write_suggestion_report(session) -> str:
+    # awaiting a decision (any month), plus everything checked in the last 31 days
+    rows = session.execute(text(
+        "SELECT coalesce(wikidata_qid, lower(name)) AS key, status, min(name) AS name, min(country) AS country, "
+        "min(id::text) AS id, count(DISTINCT ip_hash) AS senders, min(created_at)::date AS first, "
+        "min(link) AS link, string_agg(DISTINCT note, ' | ') AS notes, (array_agg(candidates::text))[1] AS candidates "
+        "FROM suggestion WHERE status IN ('found', 'ambiguous', 'office_holder') OR checked_at > now() - interval '31 days' "
+        "GROUP BY 1, 2 ORDER BY count(DISTINCT ip_hash) DESC, min(name)")).all()
+    sections = [
+        ("found", "Ready to approve: a real politician on Wikidata, not on Polimap yet"),
+        ("ambiguous", "Ambiguous: several politicians match, pick one by its Wikidata link"),
+        ("office_holder", "Holds an office on Wikidata but isn't listed as a politician: check the office is political"),
+        ("listed", "Already on Polimap"),
+        ("not_politician", "A real person, but not a politician on Wikidata"),
+        ("not_found", "Not found on Wikidata"),
+        ("approved", "Approved"), ("rejected", "Rejected"),
+    ]
+    today = date.today().isoformat()
+    lines = [f"# Suggested politicians: {today}", "",
+             "Approve: `python -m packages.ingest.flows suggestions-approve <id> ...` (an ambiguous one: `<id>=<QID>`)  ",
+             "Reject: `python -m packages.ingest.flows suggestions-reject <id> ...`", ""]
+    for status, title in sections:
+        group = [r for r in rows if r.status == status]
+        if not group:
+            continue
+        lines += [f"## {title} ({len(group)})", ""]
+        for r in group:
+            lines.append(f"- **{r.name}**{f' ({r.country})' if r.country else ''}: `{r.id[:8]}`, "
+                         f"{r.senders} sender{'s' if r.senders != 1 else ''}, since {r.first}")
+            if r.link:
+                lines.append(f"  - link given: {r.link}")
+            if r.notes:
+                lines.append(f"  - note: {r.notes[:300]}")
+            candidates = json.loads(r.candidates or "[]")
+            if status in ("found", "listed"):
+                candidates = [c for c in candidates if c["qid"] == r.key]
+            elif status in ("ambiguous", "office_holder"):
+                candidates = [c for c in candidates if c["human"] and (c["politician"] or status == "office_holder" and c["office"])]
+            else:
+                candidates = candidates[:3] if status == "not_politician" else []
+            for c in candidates:
+                lines.append(f"  - [{c['label']}](https://www.wikidata.org/wiki/{c['qid']}) {c['qid']}: {c.get('description') or ''}"
+                             f"{'; born ' + c['birth'] if c.get('birth') else ''}"
+                             f"{'; ' + ', '.join(c['countries']) if c['countries'] else ''}"
+                             f"{'; held: ' + ', '.join(c['positions']) if c['positions'] else ''}")
+        lines.append("")
+    _REPORTS.mkdir(exist_ok=True)
+    path = _REPORTS / f"suggestions-{today}.md"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    counts = {s: sum(r.status == s for r in rows) for s, _ in sections}
+    print(f"suggestions: report written to {path}: " + ", ".join(f"{n} {s}" for s, n in counts.items() if n))
+    return str(path)
+
+
+def _suggestion_targets(session, args: list[str]) -> list[tuple[str, str | None]]:
+    """['3f2a9c1d', '77ab01ce=Q123'] -> [(full id, chosen QID or None)]; unknown prefixes are reported."""
+    out = []
+    for arg in args:
+        prefix, _, qid = arg.partition("=")
+        ids = [r[0] for r in session.execute(text("SELECT id::text FROM suggestion WHERE id::text LIKE :p"), {"p": prefix + "%"})]
+        if len(ids) != 1:
+            print(f"suggestions: {prefix}: {'no' if not ids else 'more than one'} suggestion with that id, skipped")
+            continue
+        out.append((ids[0], qid.upper() or None))
+    return out
+
+
+def run_suggestions_approve() -> int:
+    """Adds approved suggestions as people (with every other suggestion of the
+    same person), with photo and gender from Wikidata, then places them from
+    their Wikipedia article like everyone else without votes."""
+    added = []
+    countries: dict = {}
+    with get_session() as session:
+        for sid, qid in _suggestion_targets(session, sys.argv[2:]):
+            row = session.execute(text("SELECT name, status, wikidata_qid FROM suggestion WHERE id = :i"), {"i": sid}).one()
+            qid = qid or row.wikidata_qid
+            if not qid:
+                print(f"suggestions: {row.name}: no Wikidata match to add ({row.status}); give one as <id>=<QID>")
+                continue
+            [c] = wikidata_lookup.describe([qid]) or [None]
+            if not c or not (c["human"] and (c["politician"] or c["office"])):
+                print(f"suggestions: {row.name}: {qid} is not a politician or office holder on Wikidata, skipped")
+                continue
+            countries = countries or {cq["qid"]: cq for cq in wikidata_world.fetch_countries()}
+            iso =next(((countries[q]["iso2"], countries[q]["name"]) for q in c["countries"] if q in countries), None)
+            country_id = upsert_countries(session, [iso])[iso[0]] if iso else None
+            birth = date.fromisoformat(c["birth"]) if c["birth"] and c["birth"][:4] != "0000" and c["birth"][5:7] != "00" else None
+            person_id = bulk_upsert_persons(session, [CanonicalPerson(full_name=c["label"] or row.name, wikidata_qid=qid,
+                                                                      birth_date=birth, photo_url=c["image"])], country_id)[qid]
+            session.execute(text("UPDATE person SET gender = :g WHERE id = :p AND gender IS NULL"), {"g": c["gender"], "p": person_id})
+            session.execute(text("UPDATE suggestion SET status = 'approved', wikidata_qid = :q, person_id = :p "
+                                 "WHERE id = :i OR wikidata_qid = :q OR (lower(name) = lower(:n) AND status IN ('found', 'ambiguous', 'office_holder'))"),
+                            {"q": qid, "p": person_id, "i": sid, "n": row.name})
+            session.commit()
+            added.append((person_id, qid, c["label"] or row.name, country_id))
+            print(f"suggestions: added {c['label']} ({qid})")
+    if added:
+        now = datetime.now(timezone.utc)
+        print(f"suggestions: {_bio_chunk(added, f'wikipedia-ai-{now:%Y-%m}', now)} of {len(added)} placed from Wikipedia")
+    return len(added)
+
+
+def run_suggestions_reject() -> int:
+    with get_session() as session:
+        targets = _suggestion_targets(session, sys.argv[2:])
+        for sid, _ in targets:
+            session.execute(text(
+                "UPDATE suggestion SET status = 'rejected' WHERE id = :i OR (lower(name) = (SELECT lower(name) FROM suggestion WHERE id = :i) "
+                "AND status IN ('pending', 'found', 'ambiguous', 'office_holder'))"), {"i": sid})
+        session.commit()
+    return len(targets)
+
+
 def run_phase1() -> None:
     people = run_wikidata()
     print(f"wikidata: upserted {people} person/party records")
@@ -1870,6 +2019,7 @@ if __name__ == "__main__":
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
         "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "br-bills": run_br_bills, "authority": run_authority_scores,
+        "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
     }.get(
         sys.argv[1] if sys.argv[1:] else "", run_phase1
     )()

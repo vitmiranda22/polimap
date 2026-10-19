@@ -8,9 +8,10 @@ import { useT } from "./I18n";
 export default function ReportForm({ personId, page }: { personId?: string; page?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const [state, setState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [state, setState] = useState<"idle" | "sending" | "sent" | "error" | "limited">("idle");
   const [message, setMessage] = useState("");
   const [contact, setContact] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot
 
   if (state === "sent") return <p className="text-sm text-accent">{t("report.thanks")}</p>;
   if (!open)
@@ -29,9 +30,9 @@ export default function ReportForm({ personId, page }: { personId?: string; page
         const res = await fetch(`${API_BASE}/v1/reports`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ person_id: personId ?? null, page: page ?? null, message, contact: contact || null }),
+          body: JSON.stringify({ person_id: personId ?? null, page: page ?? null, message, contact: contact || null, website }),
         }).catch(() => null);
-        setState(res?.ok ? "sent" : "error");
+        setState(res?.ok ? "sent" : res?.status === 429 ? "limited" : "error");
       }}
     >
       <label htmlFor="report-message" className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
@@ -59,6 +60,9 @@ export default function ReportForm({ personId, page }: { personId?: string; page
         onChange={(e) => setContact(e.target.value)}
         className="h-11 border border-[#B9B1A2] bg-white px-3"
       />
+      {/* hidden from people and screen readers; bots fill it */}
+      <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website}
+        onChange={(e) => setWebsite(e.target.value)} className="absolute left-[-9999px] h-px w-px opacity-0" />
       <div className="flex items-center gap-4">
         <button type="submit" disabled={state === "sending"} className="min-h-11 bg-ink px-5 font-semibold text-white disabled:opacity-60">
           {state === "sending" ? t("report.sending") : t("report.send")}
@@ -67,6 +71,7 @@ export default function ReportForm({ personId, page }: { personId?: string; page
           {t("report.cancel")}
         </button>
         {state === "error" && <span className="text-sm text-[#A23434]">{t("report.error")}</span>}
+        {state === "limited" && <span className="text-sm text-[#A23434]">{t("form.limited")}</span>}
       </div>
     </form>
   );

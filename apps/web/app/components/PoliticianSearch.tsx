@@ -127,7 +127,13 @@ export default function PoliticianSearch({
         )}
       </div>
       {open && query.trim().length >= 2 && suggestions.length === 0 && !error && (
-        <p className={`text-sm ${dark ? "text-[#C3C8D2]" : "text-muted"}`}>No politicians found.</p>
+        <p className={`text-sm ${dark ? "text-[#C3C8D2]" : "text-muted"}`}>
+          {t("search.noMatch")}.{" "}
+          <a href={`/suggest?name=${encodeURIComponent(query.trim())}`} onMouseDown={(e) => e.preventDefault()}
+            className={`underline ${dark ? "text-white" : "text-accent"}`}>
+            {t("search.suggest")}
+          </a>
+        </p>
       )}
       {error && <p className={`text-sm ${dark ? "text-[#F2A7A7]" : "text-[#A23434]"}`}>{error}</p>}
     </div>
