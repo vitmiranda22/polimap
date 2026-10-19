@@ -95,3 +95,12 @@ def test_au_parse_division() -> None:
         {"vote": "aye", "member": {"first_name": "No", "last_name": "Person"}}]}
     event, casts = au_reps.parse_division(d)
     assert event["result"] == "Passed" and [(c["member_id"], c["option"]) for c in casts] == [("10007", "yes"), ("10180", "no")]
+
+
+def test_bill_titles_replace_reference_numbers() -> None:
+    from packages.ingest.connectors.it_camera import bill_title
+    assert bill_title(' BRAGA ed altri: "Istituzione di una Commissione d&apos;inchiesta" (80) ') == "Istituzione di una Commissione d'inchiesta"
+    assert bill_title("Conversione in legge del decreto-legge") == "Conversione in legge del decreto-legge"
+    assert bill_title(None) is None
+    assert cl_camara.bulletin("Boletín N° 17286-05") == "17286-05"
+    assert cl_camara.bulletin("Otros") is None

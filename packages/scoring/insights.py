@@ -70,6 +70,12 @@ def laws(session: Session, years: int = 4) -> list[dict]:
             for r in rows if r.x is not None and r.a is not None]
 
 
+# the head of government's group in the chamber, for leaders who don't sit in it and whose party
+# isn't on the members' records (French deputies are listed by group only; Wikidata has Chile's
+# president as an independent). shortcut: hand-kept, update when the government changes
+_GOV_GROUP = {"FR": "EPR", "CL": "PREP"}
+
+
 def government(session: Session, leaders: dict[str, str]) -> list[dict]:
     """Per chamber, today's members of the head of government's party vs. all
     other current members. leaders: {iso2: Wikidata QID of the head of government}."""
@@ -82,8 +88,12 @@ def government(session: Session, leaders: dict[str, str]) -> list[dict]:
         # ("CDU/CSU", "EPR", "Liberal"), else their party (a US president isn't in the House)
         r = session.execute(text(f"""WITH {_PLACED},
             leader AS (SELECT id, party_id FROM person WHERE wikidata_qid = :q),
-            leader_group AS (SELECT t.party_id FROM term t WHERE t.person_id = (SELECT id FROM leader) AND t.body_id = :b
-                             AND t.party_id IS NOT NULL ORDER BY t.end_date IS NULL DESC, t.start_date DESC NULLS LAST LIMIT 1),
+            leader_group AS (SELECT party_id FROM (
+                (SELECT t.party_id, 0 AS pick FROM term t WHERE t.person_id = (SELECT id FROM leader) AND t.body_id = :b
+                 AND t.party_id IS NOT NULL ORDER BY t.end_date IS NULL DESC, t.start_date DESC NULLS LAST LIMIT 1)
+                UNION ALL
+                (SELECT t.party_id, 1 FROM term t JOIN party pa ON pa.id = t.party_id
+                 WHERE t.body_id = :b AND t.end_date IS NULL AND pa.name = :g LIMIT 1)) x ORDER BY pick LIMIT 1),
             seated AS (SELECT DISTINCT ON (person_id) person_id, party_id AS group_id FROM term
                        WHERE body_id = :b AND end_date IS NULL ORDER BY person_id, start_date DESC NULLS LAST),
             side AS (SELECT s.person_id,
@@ -95,7 +105,7 @@ def government(session: Session, leaders: dict[str, str]) -> list[dict]:
               avg(lx.value) FILTER (WHERE side.is_gov) gx, avg(ly.value) FILTER (WHERE side.is_gov) gy,
               avg(lx.value) FILTER (WHERE side.is_gov IS NOT TRUE) ox, avg(ly.value) FILTER (WHERE side.is_gov IS NOT TRUE) oy
             FROM side JOIN lx ON lx.person_id = side.person_id JOIN ly ON ly.person_id = side.person_id"""),
-            {"q": qid, "b": body_id}).one()
+            {"q": qid, "b": body_id, "g": _GOV_GROUP.get(iso)}).one()
         if r.gx is not None and r.ox is not None:
             out.append({"label": iso, "party": r.party, "gov": {"x": _f(r.gx), "y": _f(r.gy)}, "opp": {"x": _f(r.ox), "y": _f(r.oy)}})
     return out

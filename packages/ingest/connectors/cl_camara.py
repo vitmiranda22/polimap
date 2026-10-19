@@ -3,6 +3,7 @@ March 2018 term, with each deputy's vote, from the Chamber's open-data web
 services (opendata.camara.cl). Deputies come with birth date and dated party
 memberships, so each vote counts under the party they belonged to that day.
 Their IDs aren't on Wikidata; names carry both surnames."""
+import re
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -38,6 +39,25 @@ def _t(el: ET.Element | None, path: str) -> str | None:
 
 def _day(value: str | None) -> date | None:
     return date.fromisoformat(value[:10]) if value else None
+
+
+def bill_titles(first_year: int = 2000) -> dict[str, str]:
+    """{bulletin number ('17286-05'): bill name}, from the yearly lists of members' bills (mociones)
+    and government bills (mensajes): votes name only the bulletin."""
+    out = {}
+    for year in range(first_year, date.today().year + 1):
+        for kind in ("retornarMocionesXAnno", "retornarMensajesXAnno"):
+            root = _xml(f"WSLegislativo.asmx/{kind}", prmAnno=str(year))
+            for p in root.iter(f"{{{NS['c']}}}ProyectoLey") if root is not None else []:
+                if (number := _t(p, "c:NumeroBoletin")) and (name := _t(p, "c:Nombre")):
+                    out[number] = name
+    return out
+
+
+def bulletin(description: str | None) -> str | None:
+    """'Boletín N° 17286-05' -> '17286-05'"""
+    m = re.search(r"(\d+-\d+)", description or "")
+    return m.group(1) if m else None
 
 
 def deputies() -> dict[str, dict]:

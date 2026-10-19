@@ -870,6 +870,20 @@ def run_nl_tweede_kamer() -> dict[str, int]:
     return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
 
 
+def _cl_bill_titles() -> int:
+    """Gives Chilean votes their bill's name (they arrive as "Boletín N° 17286-05"), for every year loaded."""
+    titles = cl_camara.bill_titles()
+    with get_session() as session:
+        rows = [{"id": i, "d": titles[b]} for i, q in session.execute(text(
+            "SELECT id, question FROM vote_event WHERE body_id = :b AND description IS NULL"), {"b": CL_CAMARA_ID})
+            if (b := cl_camara.bulletin(q)) in titles]
+        if rows:
+            session.execute(text("UPDATE vote_event SET description = :d WHERE id = :id"), rows)
+        session.commit()
+    print(f"camara cl: {len(rows)} votes given their bill's name")
+    return len(rows)
+
+
 def run_cl_camara() -> dict[str, int]:
     """Chile's Chamber of Deputies: votes on bills since 2018, one placement per
     deputy per term, from the Communist Party, Frente Amplio, RD, Comunes and
@@ -879,6 +893,7 @@ def run_cl_camara() -> dict[str, int]:
         loaded = session.execute(select(func.count()).select_from(VoteEvent).where(VoteEvent.body_id == CL_CAMARA_ID)).scalar_one()
     events, casts = cl_camara.fetch_all(date.today().year - 1 if loaded else cl_camara.FIRST_YEAR)
     person_ids = _import_roll_calls("CL Camara", CL_CAMARA_ID, "CL", "clcamara", None, events, casts)
+    _cl_bill_titles()
     placed = _score_chamber(CL_CAMARA_ID, _periods(cl_camara.TERMS), "clcamara-svd",
                             ("PC", "FA", "RD", "COMUNES", "PS"), ("UDI", "RN", "PREP"), also_right=("EVOP", "PSC", "PNL"))
     return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
