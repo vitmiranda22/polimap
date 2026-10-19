@@ -20,13 +20,19 @@ _CHAMBERS = {  # national chambers with roll calls, and the country whose govern
     "00000000-0000-0000-0000-000000000002": "US", "00000000-0000-0000-0000-000000000005": "BR",
     "00000000-0000-0000-0000-000000000007": "GB", "00000000-0000-0000-0000-000000000008": "CA",
     "00000000-0000-0000-0000-000000000009": "DE", "00000000-0000-0000-0000-000000000012": "FR",
-    "00000000-0000-0000-0000-000000000014": "ES",
+    "00000000-0000-0000-0000-000000000014": "ES", "00000000-0000-0000-0000-000000000015": "SE",
+    "00000000-0000-0000-0000-000000000016": "NL", "00000000-0000-0000-0000-000000000017": "IT",
+    "00000000-0000-0000-0000-000000000018": "CL", "00000000-0000-0000-0000-000000000019": "AR",
+    "00000000-0000-0000-0000-000000000020": "AU", "00000000-0000-0000-0000-000000000021": "MX",
 }
 
 
 _SHORT = {"French National Assembly": "France", "UK House of Commons": "UK", "Canada House of Commons": "Canada",
           "Brazil Chamber of Deputies": "Brazil", "Brazil Federal Senate": "Brazil Senate", "German Bundestag": "Germany",
-          "European Parliament": "EU", "Spain Congress of Deputies": "Spain"}
+          "European Parliament": "EU", "Spain Congress of Deputies": "Spain", "Sweden Riksdag": "Sweden",
+          "Netherlands House of Representatives": "Netherlands", "Italy Chamber of Deputies": "Italy",
+          "Chile Chamber of Deputies": "Chile", "Argentina Chamber of Deputies": "Argentina",
+          "Australia House of Representatives": "Australia", "Mexico Chamber of Deputies": "Mexico"}
 
 
 def _f(v) -> float | None:

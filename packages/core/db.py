@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     govinfo_api_key: str = ""
     open_states_api_key: str = ""
     anthropic_api_key: str = ""
+    theyvoteforyou_api_key: str = ""  # free, from theyvoteforyou.org.au; Australia's votes are skipped without it
     cors_origins: str = "http://localhost:3000"  # comma-separated site addresses allowed to call the API
     supabase_database_url: str = ""  # the live database, once deployed; reader submissions are pulled from it
     ip_salt: str = "polimap-dev"  # salts the stored hashes of form senders' addresses; set a random one when deployed
