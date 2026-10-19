@@ -5,7 +5,7 @@ import Avatar from "../components/Avatar";
 import PoliticianSearch from "../components/PoliticianSearch";
 import SiteNav from "../components/SiteNav";
 import Compass from "../politicians/[id]/Compass";
-import { signed } from "@/lib/format";
+import { quadrantColor, signed } from "@/lib/format";
 import { getT } from "@/lib/i18n-server";
 
 type Side = { p: PoliticianDetail; c: CompassData } | null;
@@ -43,10 +43,14 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
       <main className="mx-auto flex max-w-[1160px] flex-col gap-12 px-6 py-10 pb-16">
         <div className="grid gap-6 md:grid-cols-2">
           {[
-            { side: A, key: "a", other: b, color: "border-accent" },
-            { side: B, key: "b", other: a, color: "border-[#C2571A]" },
-          ].map(({ side, key, other, color }) => (
-            <div key={key} className={`flex flex-col gap-4 border-t-4 ${color} bg-white p-5`}>
+            { side: A, key: "a", other: b },
+            { side: B, key: "b", other: a },
+          ].map(({ side, key, other }) => (
+            <div
+              key={key}
+              className="flex flex-col gap-4 border-t-4 bg-white p-5"
+              style={{ borderTopColor: quadrantColor(side?.c.x ?? null, side?.c.y ?? null) }} // the quarter they sit in
+            >
               {side ? (
                 <Link href={`/politicians/${side.p.id}`} className="flex items-center gap-4">
                   <Avatar src={side.p.photo_url} alt={side.p.full_name} className="h-20 w-16 flex-none !bg-[#DDD5C7]" />
