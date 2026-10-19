@@ -1438,7 +1438,8 @@ def run_insights() -> dict[str, int]:
     from packages.scoring import insights
 
     leaders = {_literal_or(iso).upper(): wikidata_world._iri_tail(q) for iso, q in wikidata_world._query_tsv(
-        'SELECT ?iso ?q WHERE { VALUES ?iso { "US" "BR" "GB" "CA" "DE" "FR" "ES" } ?c wdt:P297 ?iso ; wdt:P6 ?q }')}
+        'SELECT ?iso ?q WHERE { VALUES ?iso { "US" "BR" "GB" "CA" "DE" "FR" "ES" "SE" "NL" "IT" "CL" "AR" "AU" "MX" } '
+        '?c wdt:P297 ?iso ; wdt:P6 ?q }')}
     now = datetime.now(timezone.utc)
     with get_session() as session:
         charts = {"countries": insights.countries(session), "laws": insights.laws(session),
@@ -1673,6 +1674,9 @@ def run_code_votes() -> int:
             for attempt in range(5):
                 try:
                     return batch, coding.code_batch(batch, client)
+                except coding.ClaudeLimit as e:  # out of quota: leave the rest for the next run
+                    print(f"coding: Claude limit, batch left for later: {e}")
+                    return batch, {}
                 except (httpx.HTTPStatusError, RuntimeError, subprocess.TimeoutExpired) as e:
                     if isinstance(e, httpx.HTTPStatusError) and e.response.status_code not in (429, 500, 529):
                         raise
@@ -1964,7 +1968,7 @@ def run_state_legislators() -> int:
 _SEATS = [("congreso", "Q18171345", "es"), ("senado", "Q18964326", "pt"), ("camara", "Q20058725", "pt"),
           ("assemblee", "Q3044918", "fr"), ("cacommons", "Q15964890", "fr"), ("ep", "Q27169", "en"),
           ("tweedekamer", "Q18887908", "nl"), ("clcamara", "Q18067639", "es"), ("hcdn", "Q18229570", "es"),
-          ("aureps", "Q18912794", "en")]
+          ("aureps", "Q18912794", "en"), ("mxdiputados", "Q18534310", "es")]
 
 
 def run_match_seats() -> dict[str, int]:
