@@ -15,7 +15,7 @@ import SiteNav from "../../components/SiteNav";
 import BillList from "./BillList";
 import type { Metadata } from "next";
 import CompassTimeline from "./CompassTimeline";
-import { signed } from "./Compass";
+import { signed } from "@/lib/format";
 import ReportForm from "../../components/ReportForm";
 import ShareButton from "../../components/ShareButton";
 import { VOTE_BADGE as BADGE } from "@/lib/votes";

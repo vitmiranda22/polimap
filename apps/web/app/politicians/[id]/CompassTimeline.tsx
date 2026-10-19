@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import type { Compass as CompassData, HistoryPoint } from "@/lib/api";
-import Compass, { signed } from "./Compass";
+import Compass from "./Compass";
+import { signed } from "@/lib/format";
 import { useT } from "../../components/I18n";
 
 /** The profile compass with a time slider under it: each stop is a year of

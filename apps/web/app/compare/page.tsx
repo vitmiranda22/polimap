@@ -4,7 +4,8 @@ import { getPolitician, getPoliticianCompass, type Compass as CompassData, type 
 import Avatar from "../components/Avatar";
 import PoliticianSearch from "../components/PoliticianSearch";
 import SiteNav from "../components/SiteNav";
-import Compass, { signed } from "../politicians/[id]/Compass";
+import Compass from "../politicians/[id]/Compass";
+import { signed } from "@/lib/format";
 import { getT } from "@/lib/i18n-server";
 
 type Side = { p: PoliticianDetail; c: CompassData } | null;

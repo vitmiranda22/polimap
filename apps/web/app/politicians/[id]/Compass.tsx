@@ -2,12 +2,12 @@
 
 import type { Compass as CompassData } from "@/lib/api";
 import { useT } from "../../components/I18n";
+import { signed } from "@/lib/format";
 
 // x -1..1 -> 0..100% across; y +1 (authoritarian) at the top
 const left = (x: number) => `${((x + 1) / 2) * 100}%`;
 const top = (y: number) => `${((1 - y) / 2) * 100}%`;
 
-export const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}`;
 
 /** The one political compass every politician is shown on, with the same
  *  labels in every country: left/right across, libertarian/authoritarian up.
