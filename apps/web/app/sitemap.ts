@@ -29,7 +29,8 @@ export default async function sitemap(props: { id: number | Promise<number> }): 
       ...countries.map((iso) => ({ url: `${SITE_URL}/countries/${iso}`, changeFrequency: "weekly" as const })),
     ];
   }
-  const res = await fetch(`${API_BASE}/v1/sitemap/politicians?page=${id - 1}`, { next: { revalidate } });
+  // ~4.6 MB per page, over the fetch cache's 2 MB limit; the generated sitemap itself is cached for `revalidate`
+  const res = await fetch(`${API_BASE}/v1/sitemap/politicians?page=${id - 1}`, { cache: "no-store" });
   const rows: { id: string; updated: string | null }[] = res.ok ? await res.json() : [];
   return rows.map((r) => ({ url: `${SITE_URL}/politicians/${r.id}`, lastModified: r.updated ?? undefined, changeFrequency: "monthly" }));
 }

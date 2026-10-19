@@ -20,6 +20,10 @@ if not "%CONFIRM%"=="DEPLOY" (
 
 if not exist backups mkdir backups
 
+rem reports and suggestions sent on the live site exist only there: bring them home first, or the restore wipes them
+set "PYTHONPATH=."
+.venv\Scripts\python.exe -m packages.ingest.flows pull-forms || exit /b 1
+
 rem Only the public schema: Supabase manages its own schemas and already has
 rem the vector and pg_trgm extensions enabled by the migrations.
 echo Dumping local database...

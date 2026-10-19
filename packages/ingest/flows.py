@@ -864,6 +864,10 @@ def _bio_chunk(people: list[tuple], model: str, now: datetime, langs: dict | Non
         batch = todo[start : start + bio_coding.BATCH]
         try:
             placed = bio_coding.place_batch([(p[2], intros[link]) for p, link in batch])
+        except coding.ClaudeLimit as e:  # keep what this chunk placed; the rest waits for the next run
+            print(f"bio: stopping chunk, Claude limit: {e}")
+            failed.update(p[1] for p, _ in todo[start:])
+            break
         except (RuntimeError, httpx.HTTPError, subprocess.TimeoutExpired) as e:
             print(f"bio: batch skipped: {str(e)[:120]}")
             failed.update(p[1] for p, _ in batch)  # not marked done: retried next run
@@ -1894,7 +1898,7 @@ _REPORTS = Path(__file__).resolve().parents[2] / "reports"
 
 def run_suggestions() -> str:
     """Monthly: looks up every new reader suggestion on Wikidata, then writes the
-    review report (reports/suggestions-YYYY-MM-DD.md). Nobody is added here;
+    review report (reports/review-YYYY-MM-DD.md, with open error reports). Nobody is added here;
     see run_suggestions_approve."""
     countries = {c["qid"]: (c["iso2"], c["name"]) for c in wikidata_world.fetch_countries()}
     with get_session() as session:
@@ -1942,7 +1946,7 @@ def _write_suggestion_report(session) -> str:
         ("approved", "Approved"), ("rejected", "Rejected"),
     ]
     today = date.today().isoformat()
-    lines = [f"# Suggested politicians: {today}", "",
+    lines = [f"# Monthly review: {today}", "", "Readers' suggested politicians and error reports.", "",
              "Approve: `python -m packages.ingest.flows suggestions-approve <id> ...` (an ambiguous one: `<id>=<QID>`)  ",
              "Reject: `python -m packages.ingest.flows suggestions-reject <id> ...`", ""]
     for status, title in sections:
@@ -1970,11 +1974,24 @@ def _write_suggestion_report(session) -> str:
                              f"{'; ' + ', '.join(c['countries']) if c['countries'] else ''}"
                              f"{'; held: ' + ', '.join(c['positions']) if c['positions'] else ''}")
         lines.append("")
+    # readers' error reports still open, oldest first
+    reports = session.execute(text(
+        "SELECT r.id::text AS id, r.created_at::date AS day, r.page, r.message, r.contact, p.full_name, p.id::text AS pid "
+        "FROM report r LEFT JOIN person p ON p.id = r.person_id WHERE r.status = 'open' ORDER BY r.created_at")).all()
+    if reports:
+        lines += [f"## Error reports, open ({len(reports)})", "",
+                  "Close: `python -m packages.ingest.flows report-fixed <id> ...` or `report-rejected <id> ...`", ""]
+        for r in reports:
+            about = f"{r.full_name} (`/politicians/{r.pid}`)" if r.full_name else (r.page or "the site")
+            lines.append(f"- `{r.id[:8]}` {r.day}, about {about}{f', reply to {r.contact}' if r.contact else ''}")
+            lines.append(f"  > {' '.join(r.message.split())[:600]}")
+        lines.append("")
     _REPORTS.mkdir(exist_ok=True)
-    path = _REPORTS / f"suggestions-{today}.md"
+    path = _REPORTS / f"review-{today}.md"
     path.write_text("\n".join(lines), encoding="utf-8")
     counts = {s: sum(r.status == s for r in rows) for s, _ in sections}
-    print(f"suggestions: report written to {path}: " + ", ".join(f"{n} {s}" for s, n in counts.items() if n))
+    print(f"suggestions: report written to {path}: " + ", ".join(f"{n} {s}" for s, n in counts.items() if n)
+          + f"; {len(reports)} open error reports")
     return str(path)
 
 
@@ -2038,6 +2055,56 @@ def run_suggestions_reject() -> int:
     return len(targets)
 
 
+_FORM_COLUMNS = {
+    "report": ["id", "person_id", "page", "message", "contact", "status", "created_at", "ip_hash"],
+    "suggestion": ["id", "name", "country", "link", "note", "contact", "status", "wikidata_qid", "person_id", "ip_hash", "created_at"],
+}
+
+
+def run_pull_forms() -> int:
+    """Copies reports and suggestions sent on the live site (Supabase) into the
+    local database, which the monthly review reads and the deploy then copies
+    back, so a deploy never wipes them. Rows already here are left as they are
+    (their status is decided here). A politician merged away locally since keeps
+    the submission, without the link. No-op until SUPABASE_DATABASE_URL is set."""
+    if not settings.supabase_database_url:
+        print("pull forms: SUPABASE_DATABASE_URL not set, nothing to pull")
+        return 0
+    from sqlalchemy import create_engine
+    live = create_engine(settings.supabase_database_url.replace("postgresql://", "postgresql+psycopg://", 1))
+    pulled = 0
+    with live.connect() as remote, get_session() as session:
+        for table, cols in _FORM_COLUMNS.items():
+            try:
+                rows = [dict(r._mapping) for r in remote.execute(text(f"SELECT {', '.join(cols)} FROM {table}"))]
+            except Exception as e:  # noqa: BLE001 -- first deploy: the live table doesn't exist yet
+                print(f"pull forms: {table}: {str(e)[:120]}")
+                remote.rollback()
+                continue
+            known = {r[0] for r in session.execute(text("SELECT id FROM person WHERE id = ANY(:p)"),
+                                                   {"p": [r["person_id"] for r in rows if r["person_id"]]})}
+            for r in rows:
+                if r["person_id"] not in known:
+                    r["person_id"] = None
+            for start in range(0, len(rows), 1000):
+                pulled += session.execute(text(
+                    f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join(':' + c for c in cols)}) ON CONFLICT (id) DO NOTHING"),
+                    rows[start : start + 1000]).rowcount or 0
+            session.commit()
+    print(f"pull forms: {pulled} new submissions from the live site")
+    return pulled
+
+
+def _close_reports(status: str) -> int:
+    n = 0
+    with get_session() as session:
+        for prefix in sys.argv[2:]:
+            n += session.execute(text("UPDATE report SET status = :s WHERE id::text LIKE :p AND status = 'open'"),
+                                 {"s": status, "p": prefix + "%"}).rowcount
+        session.commit()
+    return n
+
+
 def run_phase1() -> None:
     people = run_wikidata()
     print(f"wikidata: upserted {people} person/party records")
@@ -2054,7 +2121,8 @@ if __name__ == "__main__":
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
         "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "br-bills": run_br_bills, "authority": run_authority_scores,
-        "match-seats": run_match_seats, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
+        "match-seats": run_match_seats, "pull-forms": run_pull_forms, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
+        "report-fixed": lambda: _close_reports("fixed"), "report-rejected": lambda: _close_reports("rejected"),
     }.get(
         sys.argv[1] if sys.argv[1:] else "", run_phase1
     )()

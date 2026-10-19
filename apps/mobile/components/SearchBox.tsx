@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from "react-native";
-import { searchPoliticians, type PoliticianSummary } from "../lib/api";
+import { ActivityIndicator, Image, Linking, Pressable, Text, TextInput, View } from "react-native";
+import { SITE_URL, searchPoliticians, type PoliticianSummary } from "../lib/api";
 import { C } from "../lib/theme";
 
 /** Name box with suggestions as you type; `onPick` gets the chosen politician. */
@@ -47,6 +47,18 @@ export default function SearchBox({
         style={{ minHeight: 48, borderWidth: 2, borderColor: C.ink, backgroundColor: C.white, paddingHorizontal: 14, fontSize: 17, color: C.ink }}
       />
       {loading && <ActivityIndicator color={C.accent} />}
+      {!loading && q.trim().length >= 2 && items.length === 0 && (
+        <Text style={{ color: C.muted, fontSize: 15 }}>
+          No politician matches.{" "}
+          <Text
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(`${SITE_URL}/suggest?name=${encodeURIComponent(q.trim())}`)}
+            style={{ color: C.accent, textDecorationLine: "underline" }}
+          >
+            Missing someone? Suggest them
+          </Text>
+        </Text>
+      )}
       {items.map((p) => (
         <Pressable
           key={p.id}

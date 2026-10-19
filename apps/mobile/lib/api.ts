@@ -1,6 +1,8 @@
 /** The same API the website uses. Set EXPO_PUBLIC_API_URL to the deployed address;
  *  the default reaches a dev server on this computer from the Android emulator. */
 export const API_BASE = process.env.EXPO_PUBLIC_API_URL ?? "http://10.0.2.2:8123";
+/** The website, for pages the app opens in the browser (suggesting a politician). */
+export const SITE_URL = process.env.EXPO_PUBLIC_SITE_URL ?? "http://10.0.2.2:3000";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`);

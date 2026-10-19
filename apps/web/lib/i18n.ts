@@ -18,6 +18,9 @@ const en = {
   "footer.sources": "Sources & credits",
   "footer.report": "Report an error",
   "footer.privacy": "Privacy",
+  "notFound.title": "Page not found",
+  "notFound.body": "This page doesn't exist, or the politician's record has moved. Search from the home page, or tell us who's missing.",
+  "notFound.home": "Go to the home page",
   "home.title": "Where the world's politicians stand.",
   "home.intro":
     "{total} politicians in {countries} countries on one compass: left to right on the economy, libertarian to authoritarian on personal freedom. Placed by how they vote, what they sign and the parties they belong to.",
@@ -150,6 +153,9 @@ const pt: Record<Key, string> = {
   "footer.sources": "Fontes e créditos",
   "footer.report": "Reportar um erro",
   "footer.privacy": "Privacidade",
+  "notFound.title": "Página não encontrada",
+  "notFound.body": "Esta página não existe, ou o registro do político mudou de lugar. Busque na página inicial ou diga quem está faltando.",
+  "notFound.home": "Ir para a página inicial",
   "home.title": "Onde estão os políticos do mundo.",
   "home.intro":
     "{total} políticos em {countries} países numa só bússola: da esquerda à direita na economia, do libertário ao autoritário na liberdade pessoal. Posicionados pelo que votam, pelo que assinam e pelos partidos a que pertencem.",
@@ -281,6 +287,9 @@ const es: Record<Key, string> = {
   "footer.sources": "Fuentes y créditos",
   "footer.report": "Reportar un error",
   "footer.privacy": "Privacidad",
+  "notFound.title": "Página no encontrada",
+  "notFound.body": "Esta página no existe, o el registro del político se ha movido. Busca desde la página de inicio o dinos quién falta.",
+  "notFound.home": "Ir a la página de inicio",
   "home.title": "Dónde están los políticos del mundo.",
   "home.intro":
     "{total} políticos de {countries} países en una sola brújula: de izquierda a derecha en la economía, de libertario a autoritario en la libertad personal. Ubicados por cómo votan, lo que firman y los partidos a los que pertenecen.",
@@ -412,6 +421,9 @@ const fr: Record<Key, string> = {
   "footer.sources": "Sources et crédits",
   "footer.report": "Signaler une erreur",
   "footer.privacy": "Confidentialité",
+  "notFound.title": "Page introuvable",
+  "notFound.body": "Cette page n'existe pas, ou la fiche du politique a changé d'adresse. Cherchez depuis l'accueil, ou dites-nous qui manque.",
+  "notFound.home": "Aller à l'accueil",
   "home.title": "Où se situent les politiques du monde.",
   "home.intro":
     "{total} responsables politiques de {countries} pays sur une seule boussole : de la gauche à la droite sur l'économie, du libertaire à l'autoritaire sur les libertés individuelles. Placés selon leurs votes, ce qu'ils signent et leurs partis.",

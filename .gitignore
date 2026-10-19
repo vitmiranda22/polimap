@@ -27,3 +27,5 @@ logs/
 
 # monthly review reports (reader-submitted text)
 reports/
+
+.next-build/

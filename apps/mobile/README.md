@@ -13,5 +13,5 @@ Run it on your phone:
    ```
 3. Scan the QR code with your phone (same Wi-Fi network).
 
-Once the API is deployed, set `EXPO_PUBLIC_API_URL` to its public address instead.
+Once the API is deployed, set `EXPO_PUBLIC_API_URL` to its public address instead, and `EXPO_PUBLIC_SITE_URL` to the website's (the app opens its suggest page).
 The API must listen on the network for step 2: start it with `--host 0.0.0.0`.

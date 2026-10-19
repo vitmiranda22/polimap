@@ -61,6 +61,11 @@ def parse_response(raw: str, n: int) -> dict[int, float | None]:
     return out
 
 
+class ClaudeLimit(Exception):
+    """The subscription's usage limit (or a rate limit) was hit: stop and resume later.
+    Not a RuntimeError, so per-item `except RuntimeError` skips don't swallow it."""
+
+
 def _claude_cli() -> str:
     """claude on PATH, else the newest copy bundled with the VS Code extension."""
     found = os.environ.get("CLAUDE_BIN") or shutil.which("claude")
@@ -80,7 +85,13 @@ def ask_claude(prompt: str, client: httpx.Client | None = None, max_tokens: int 
             input=prompt, capture_output=True, text=True, encoding="utf-8", timeout=300,
         )
         if done.returncode != 0:
-            raise RuntimeError(f"claude -p failed: {(done.stderr or done.stdout)[:300]}")
+            try:  # the reason is in the JSON's "result", past the session fields
+                reason = str(json.loads(done.stdout).get("result") or "")
+            except (json.JSONDecodeError, AttributeError):
+                reason = done.stderr or done.stdout
+            if "limit" in reason.lower() or "rate" in reason.lower():
+                raise ClaudeLimit(reason[:200])
+            raise RuntimeError(f"claude -p failed: {reason[:300]}")
         return json.loads(done.stdout).get("result", "")
     response = (client or httpx).post(
         "https://api.anthropic.com/v1/messages",

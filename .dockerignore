@@ -1,0 +1,12 @@
+.venv
+.env
+apps
+backups
+logs
+reports
+tests
+migrations
+*.log
+*_done*.txt
+**/__pycache__
+.git
