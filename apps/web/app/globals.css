@@ -12,3 +12,6 @@
     text-wrap: balance;
   }
 }
+
+/* the embed page (/embed/[id]) is shown inside other sites: no site footer */
+body:has(.embed-root) footer { display: none; }

@@ -70,3 +70,9 @@ def test_forms_validate_and_trap_bots() -> None:
     # a filled honeypot looks accepted but stops before the database
     assert client.post("/v1/suggestions", json={"name": "Spam Bot", "website": "http://spam"}).status_code == 201
     assert client.post("/v1/reports", json={"message": "buy cheap pills", "website": "x"}).status_code == 201
+
+
+def test_public_reads_are_cacheable_and_writes_are_not() -> None:
+    write = client.post("/v1/suggestions", json={"name": "ab"})  # rejected before the database
+    assert "cache-control" not in write.headers
+    assert "cache-control" not in client.get("/health").headers

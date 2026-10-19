@@ -24,6 +24,11 @@ _CHAMBERS = {  # national chambers with roll calls, and the country whose govern
     "00000000-0000-0000-0000-000000000016": "NL", "00000000-0000-0000-0000-000000000017": "IT",
     "00000000-0000-0000-0000-000000000018": "CL", "00000000-0000-0000-0000-000000000019": "AR",
     "00000000-0000-0000-0000-000000000020": "AU", "00000000-0000-0000-0000-000000000021": "MX",
+    "00000000-0000-0000-0000-000000000022": "PL", "00000000-0000-0000-0000-000000000023": "CZ",
+    "00000000-0000-0000-0000-000000000024": "NO", "00000000-0000-0000-0000-000000000025": "DK",
+    "00000000-0000-0000-0000-000000000026": "FI", "00000000-0000-0000-0000-000000000027": "IE",
+    "00000000-0000-0000-0000-000000000028": "CH", "00000000-0000-0000-0000-000000000029": "AT",
+    "00000000-0000-0000-0000-000000000030": "PT", "00000000-0000-0000-0000-000000000031": "UA",
 }
 
 
@@ -32,7 +37,11 @@ _SHORT = {"French National Assembly": "France", "UK House of Commons": "UK", "Ca
           "European Parliament": "EU", "Spain Congress of Deputies": "Spain", "Sweden Riksdag": "Sweden",
           "Netherlands House of Representatives": "Netherlands", "Italy Chamber of Deputies": "Italy",
           "Chile Chamber of Deputies": "Chile", "Argentina Chamber of Deputies": "Argentina",
-          "Australia House of Representatives": "Australia", "Mexico Chamber of Deputies": "Mexico"}
+          "Australia House of Representatives": "Australia", "Mexico Chamber of Deputies": "Mexico",
+          "Poland Sejm": "Poland", "Czech Chamber of Deputies": "Czechia", "Norway Storting": "Norway",
+          "Denmark Folketing": "Denmark", "Finland Eduskunta": "Finland", "Ireland Dáil": "Ireland",
+          "Swiss National Council": "Switzerland", "Austria National Council": "Austria",
+          "Portugal Assembly of the Republic": "Portugal", "Ukraine Verkhovna Rada": "Ukraine"}
 
 
 def _f(v) -> float | None:
@@ -248,3 +257,49 @@ def government_by_year(session: Session, us_president_party: dict[int, str]) -> 
         out.setdefault(str(year), []).append({"label": iso, "party": gov, "gov": {"x": mean(g, "x"), "y": mean(g, "yv")},
                                               "opp": {"x": mean(o, "x"), "y": mean(o, "yv")}})
     return out
+
+
+# ---- this month (the /changes page) ------------------------------------------------------------
+
+def changes(session: Session, days: int = 31, movers: int = 12) -> dict:
+    """What changed in the last `days`: who moved most on the left-right axis by
+    their own votes (latest placement against one from 3+ weeks earlier, in the
+    same chamber series, 50+ votes), what each parliament passed (with the
+    personal-freedom lean of a few of those texts), and how many people got their
+    first placement."""
+    moved = session.execute(text(f"""
+        WITH s AS (SELECT person_id, model_version, value, computed_at, n_evidence FROM score
+                   WHERE method = 'votes' AND axis_id IN {VOTE_AXES} AND computed_at > now() - interval '120 days'),
+        latest AS (SELECT DISTINCT ON (person_id, model_version) * FROM s ORDER BY person_id, model_version, computed_at DESC),
+        prev AS (SELECT DISTINCT ON (s.person_id, s.model_version) s.person_id, s.model_version, s.value FROM s
+                 JOIN latest l ON l.person_id = s.person_id AND l.model_version = s.model_version
+                 WHERE s.computed_at < l.computed_at - interval '20 days'
+                 ORDER BY s.person_id, s.model_version, s.computed_at DESC)
+        SELECT p.id, p.full_name, c.name country, coalesce(pa.short_name, pa.name) party, prev.value a, latest.value b
+        FROM latest JOIN prev ON prev.person_id = latest.person_id AND prev.model_version = latest.model_version
+        JOIN person p ON p.id = latest.person_id LEFT JOIN country c ON c.id = p.country_id LEFT JOIN party pa ON pa.id = p.party_id
+        WHERE latest.computed_at > now() - (interval '1 day' * :days) AND coalesce(latest.n_evidence, 0) >= 50
+        ORDER BY abs(latest.value - prev.value) DESC LIMIT :n"""), {"days": days, "n": movers}).all()
+    passed = session.execute(text("""
+        WITH passed AS (SELECT b.name, coalesce(e.description, e.question) t, tc.authority a, e.date d
+                        FROM vote_event e JOIN body b ON b.id = e.body_id
+                        LEFT JOIN text_coding tc ON tc.text_md5 = md5(coalesce(e.description, e.question))
+                        WHERE e.date > current_date - :days
+                          AND e.result ILIKE ANY (ARRAY['%pass%', '%adopt%', '%approv%', '%agreed%', '%carried%'])),
+        counts AS (SELECT name, count(*) n FROM passed GROUP BY name HAVING count(*) >= 3),
+        -- one line per text (a bill is often voted several times), clearest lean first
+        ranked AS (SELECT name, t, max(a) a, row_number() OVER (PARTITION BY name ORDER BY abs(max(a)) DESC NULLS LAST, max(d) DESC) rn
+                   FROM passed WHERE t IS NOT NULL GROUP BY name, t)
+        SELECT c.name, c.n, array_agg(r.t ORDER BY r.rn) titles, array_agg(r.a ORDER BY r.rn) leans
+        FROM counts c JOIN ranked r ON r.name = c.name AND r.rn <= 3 GROUP BY c.name, c.n ORDER BY c.n DESC"""), {"days": days}).all()
+    newly = session.execute(text("""SELECT count(*) FROM (SELECT person_id FROM score GROUP BY person_id
+                                    HAVING min(computed_at) > now() - (interval '1 day' * :days)) x"""), {"days": days}).scalar_one()
+    return {
+        "days": days,
+        "movers": [{"id": str(r.id), "name": r.full_name, "country": r.country, "party": r.party, "from": _f(r.a), "to": _f(r.b)}
+                   for r in moved],
+        "parliaments": [{"label": _SHORT.get(r.name, r.name), "passed": r.n,
+                         "examples": [{"title": t, "lean": _f(a)} for t, a in zip(r.titles or [], r.leans or []) if t]}
+                        for r in passed],
+        "newly_placed": newly,
+    }

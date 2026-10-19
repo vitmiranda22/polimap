@@ -26,6 +26,7 @@ export default async function sitemap(props: { id: number | Promise<number> }): 
       { url: `${SITE_URL}/methodology`, changeFrequency: "monthly" },
       { url: `${SITE_URL}/sources`, changeFrequency: "monthly" },
       { url: `${SITE_URL}/privacy`, changeFrequency: "yearly" },
+      { url: `${SITE_URL}/changes`, changeFrequency: "monthly" },
       ...countries.map((iso) => ({ url: `${SITE_URL}/countries/${iso}`, changeFrequency: "weekly" as const })),
     ];
   }

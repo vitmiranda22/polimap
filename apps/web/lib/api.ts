@@ -208,3 +208,16 @@ export type HistoryPoint = { year: number; x: number; y: number };
 export function getPoliticianHistory(id: string): Promise<HistoryPoint[]> {
   return apiGet<HistoryPoint[]>(`/v1/politicians/${id}/history`).catch(() => []);
 }
+
+export type Changes = {
+  days: number;
+  movers: { id: string; name: string; country: string | null; party: string | null; from: number; to: number }[];
+  parliaments: { label: string; passed: number; examples: { title: string; lean: number | null }[] }[];
+  newly_placed: number;
+};
+
+/** The monthly "what changed" summary (computed with the home charts). */
+export async function getChanges(): Promise<Changes | null> {
+  const raw = await apiGet<Record<string, unknown>>("/v1/countries/insights").catch(() => null);
+  return (raw?.changes as Changes | undefined) ?? null;
+}

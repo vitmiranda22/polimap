@@ -18,6 +18,8 @@ import CompassTimeline from "./CompassTimeline";
 import { signed } from "@/lib/format";
 import ReportForm from "../../components/ReportForm";
 import ShareButton from "../../components/ShareButton";
+import EmbedButton from "../../components/EmbedButton";
+import { SITE_URL } from "@/lib/site";
 import { VOTE_BADGE as BADGE } from "@/lib/votes";
 import { getNum, getT } from "@/lib/i18n-server";
 import VoteLog from "./VoteLog";
@@ -127,7 +129,10 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
               {politician.full_name}
             </h1>
             {summary && <p className="max-w-[520px] text-lg leading-relaxed text-[#3B3830]">{summary}</p>}
-            <ShareButton title={`${politician.full_name} — where they stand`} />
+            <div className="flex flex-wrap items-start gap-3">
+              <ShareButton title={`${politician.full_name} — where they stand`} />
+              <EmbedButton src={`${SITE_URL}/embed/${politician.id}`} title={`${politician.full_name} on Polimap`} />
+            </div>
           </div>
         </div>
       </header>

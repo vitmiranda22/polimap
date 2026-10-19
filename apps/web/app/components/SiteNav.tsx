@@ -19,6 +19,9 @@ export default async function SiteNav({ dark = false }: { dark?: boolean }) {
         <Link href="/" className="flex min-h-11 items-center hover:underline">
           {t("nav.countries")}
         </Link>
+        <Link href="/changes" className="flex min-h-11 items-center hover:underline">
+          {t("nav.changes")}
+        </Link>
         <Link href="/compare" className="flex min-h-11 items-center hover:underline">
           {t("nav.compare")}
         </Link>

@@ -470,6 +470,7 @@ _PERIOD_START = {
     "bundestag-svd": {67: 2005, 83: 2009, 97: 2013, 111: 2017, 132: 2021, 161: 2025},
     "assemblee-svd": {16: 2022, 17: 2024},
     "ep-svd": {9: 2019, 10: 2024},
+    "sejm-svd": {9: 2019, 10: 2023},
 }
 
 
@@ -482,7 +483,7 @@ def _period_start(model_version: str) -> int | None:
         return 1789 + 2 * (n_ - 1)
     if prefix in ("camara-svd", "senado-svd"):
         return 2023 - 4 * (57 - n_)  # Brazil's 57th legislature began in 2023, one every 4 years
-    if prefix in ("ukparl-svd", "riksdag-svd", "tk-svd", "camera-svd", "clcamara-svd", "hcdn-svd", "aureps-svd", "mxdip-svd"):  # labelled by start year
+    if prefix in ("ukparl-svd", "riksdag-svd", "tk-svd", "camera-svd", "clcamara-svd", "hcdn-svd", "aureps-svd", "mxdip-svd", "dail-svd", "storting-svd", "ft-svd", "eduskunta-svd", "nr-svd", "psp-svd", "atnr-svd", "ptar-svd", "rada-svd"):  # labelled by start year
         return n_
     return _PERIOD_START.get(prefix, {}).get(n_)
 
