@@ -2361,9 +2361,14 @@ def run_indexnow() -> int:
         urls += [f"{SITE}/politicians/{pid}" for (pid,) in session.execute(text("SELECT id FROM person ORDER BY id"))]
     sent = 0
     for start in range(0, len(urls), 10_000):  # the protocol's limit per request
-        r = httpx.post("https://api.indexnow.org/indexnow", timeout=120.0, json={
-            "host": SITE.removeprefix("https://"), "key": key_file.stem, "keyLocation": f"{SITE}/{key_file.name}",
-            "urlList": urls[start : start + 10_000]})
+        for attempt in range(5):  # refusals (429, a key check moments after deploy) pass with a pause
+            r = httpx.post("https://api.indexnow.org/indexnow", timeout=120.0, json={
+                "host": SITE.removeprefix("https://"), "key": key_file.stem, "keyLocation": f"{SITE}/{key_file.name}",
+                "urlList": urls[start : start + 10_000]})
+            if r.status_code in (200, 202):
+                break
+            time.sleep(30 * 2**attempt)
+        time.sleep(2)
         if r.status_code not in (200, 202):
             print(f"indexnow: stopped at {start}: HTTP {r.status_code} {r.text[:200]}")
             break
