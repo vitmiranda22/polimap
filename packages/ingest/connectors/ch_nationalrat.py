@@ -58,9 +58,9 @@ def parse_vote(vote: dict, ballots: list[dict]) -> tuple[dict, list[dict]]:
     return event, casts
 
 
-def fetch_all() -> tuple[list[dict], list[dict]]:
+def fetch_all(periods: list[str] | None = None) -> tuple[list[dict], list[dict]]:
     events, casts = [], []
-    for period in PERIODS:
+    for period in periods or list(PERIODS):
         votes = _rows("Vote", f"Language eq 'DE' and IdLegislativePeriod eq {period}")
         with ThreadPoolExecutor(max_workers=6) as pool:
             for v, ballots in zip(votes, pool.map(lambda v: _rows("Voting", f"Language eq 'DE' and IdVote eq {v['ID']}"), votes)):

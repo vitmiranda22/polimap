@@ -50,9 +50,9 @@ def parse_results(vote: dict, title: str | None, results: list[dict]) -> tuple[d
     return event, casts
 
 
-def fetch_all() -> tuple[list[dict], list[dict]]:
+def fetch_all(first_session: int = FIRST_SESSION) -> tuple[list[dict], list[dict]]:
     events, casts = [], []
-    for start in range(FIRST_SESSION, date.today().year + 1):
+    for start in range(first_session, date.today().year + 1):
         cases = _get("saker", sesjonid=f"{start}-{start + 1}").get("saker_liste") or []
         with ThreadPoolExecutor(max_workers=6) as pool:
             votes = [(v, c.get("korttittel") or c.get("tittel"))

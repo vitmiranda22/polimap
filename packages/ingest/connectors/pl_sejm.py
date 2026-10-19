@@ -46,9 +46,9 @@ def parse_voting(term: str, v: dict, mps: dict[int, dict]) -> tuple[dict, list[d
     return event, casts
 
 
-def fetch_all() -> tuple[list[dict], list[dict]]:
+def fetch_all(terms: list[str] | None = None) -> tuple[list[dict], list[dict]]:
     events, casts = [], []
-    for term in TERMS:
+    for term in terms or list(TERMS):
         mps = {m["id"]: m for m in _get(f"term{term}/MP") or []}
         sittings = sorted({d["proceeding"] for d in _get(f"term{term}/votings") or []})
         with ThreadPoolExecutor(max_workers=8) as pool:

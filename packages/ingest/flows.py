@@ -8,7 +8,7 @@ import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date, datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import httpx
@@ -951,7 +951,7 @@ def run_mx_diputados() -> dict[str, int]:
 def run_pl_sejm() -> dict[str, int]:
     """Poland's Sejm since 2019, one placement per MP per term, from Lewica and
     Razem to PiS and the Confederation."""
-    events, casts = pl_sejm.fetch_all()
+    events, casts = pl_sejm.fetch_all([max(pl_sejm.TERMS, key=int)] if _loaded(PL_SEJM_ID) else None)  # history is fixed
     person_ids = _import_roll_calls("PL Sejm", PL_SEJM_ID, "PL", "sejm", None, events, casts)
     placed = _score_chamber(PL_SEJM_ID, {k: (s, e or date.today()) for k, (s, e) in pl_sejm.TERMS.items()}, "sejm-svd",
                             ("Lewica", "Razem"), ("PiS", "Konfederacja", "Konfederacja_KP"))
@@ -994,7 +994,7 @@ def run_dk_folketing() -> dict[str, int]:
     Danish People's Party, Conservatives, Denmark Democrats and New Right (the
     governing centre, S, V and the Moderates, and the Social Liberals are
     neither). A member's party is their current one."""
-    events, casts = dk_folketing.fetch_all()
+    events, casts = dk_folketing.fetch_all(date.today() - timedelta(days=400) if _loaded(DK_FOLKETING_ID) else dk_folketing.FIRST_DAY)
     person_ids = _import_roll_calls("DK Folketing", DK_FOLKETING_ID, "DK", "folketing", None, events, casts)
     placed = _score_chamber(DK_FOLKETING_ID, _periods(dk_folketing.TERMS), "ft-svd",
                             ("EL", "SF", "ALT"), ("LA", "DF", "KF", "DD", "NB"))
@@ -1006,7 +1006,7 @@ def run_no_storting() -> dict[str, int]:
     from the Socialist Left, Red and the Greens to the Progress Party and the
     Conservatives (Christian Democrats and Liberals checked, not anchors;
     Labour and the Centre Party are neither)."""
-    events, casts = no_storting.fetch_all()
+    events, casts = no_storting.fetch_all(date.today().year - 2 if _loaded(NO_STORTING_ID) else no_storting.FIRST_SESSION)
     person_ids = _import_roll_calls("NO Storting", NO_STORTING_ID, "NO", "storting", no_storting.WIKIDATA_PROP, events, casts)
     placed = _score_chamber(NO_STORTING_ID, _periods(no_storting.TERMS), "storting-svd",
                             ("SV", "R", "MDG"), ("FrP", "H"), also_right=("KrF", "V"))
@@ -1017,7 +1017,7 @@ def run_ch_nationalrat() -> dict[str, int]:
     """Switzerland's National Council since 2019, one placement per councillor
     per legislative period, from the Social Democrats and Greens to the SVP and
     FDP (Green Liberals and the Centre are neither)."""
-    events, casts = ch_nationalrat.fetch_all()
+    events, casts = ch_nationalrat.fetch_all([max(ch_nationalrat.PERIODS, key=int)] if _loaded(CH_NR_ID) else None)
     person_ids = _import_roll_calls("CH Nationalrat", CH_NR_ID, "CH", "parlch", ch_nationalrat.WIKIDATA_PROP, events, casts)
     placed = _score_chamber(CH_NR_ID, {str(s.year): (s, e or date.today()) for s, e in ch_nationalrat.PERIODS.values()},
                             "nr-svd", ("S", "G"), ("V", "RL"))

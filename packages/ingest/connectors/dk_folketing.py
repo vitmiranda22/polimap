@@ -51,8 +51,8 @@ def member(actor: dict) -> dict:
     return {"name": actor.get("navn"), "party": _tag(bio, "partyShortname"), "birth_date": birth}
 
 
-def fetch_all() -> tuple[list[dict], list[dict]]:
-    votes = _pages("Afstemning", {"$filter": f"Møde/dato ge datetime'{FIRST_DAY.isoformat()}'", "$expand": "Møde,Sagstrin/Sag",
+def fetch_all(first_day: date = FIRST_DAY) -> tuple[list[dict], list[dict]]:
+    votes = _pages("Afstemning", {"$filter": f"Møde/dato ge datetime'{first_day.isoformat()}'", "$expand": "Møde,Sagstrin/Sag",
                                   "$select": "id,vedtaget,Møde/dato,Sagstrin/Sag/titel,Sagstrin/Sag/titelkort"})
     with ThreadPoolExecutor(max_workers=6) as pool:
         ballots = list(pool.map(lambda v: _pages("Stemme", {"$filter": f"afstemningid eq {v['id']}"}), votes))
