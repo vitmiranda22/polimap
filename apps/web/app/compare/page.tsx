@@ -28,14 +28,19 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
   const [A, B, t] = await Promise.all([load(a), load(b), getT()]);
   const empty: CompassData = { x: null, y: null, x_basis: null, y_basis: null };
   const bOnCompass = B && B.c.x !== null && B.c.y !== null ? { name: B.p.full_name, x: B.c.x, y: B.c.y } : undefined;
+  const title = A && B ? t("compare.vs", { a: A.p.full_name, b: B.p.full_name }) : t("compare.title");
 
   return (
     <div className="bg-[#F6F3EE]">
       <header className="mx-auto max-w-[1160px] px-6">
         <SiteNav />
         <div className="flex flex-col items-center gap-3 border-b-2 border-ink pb-8 pt-4 text-center">
-          <h1 className="font-display text-[clamp(44px,7vw,84px)] font-black leading-[0.9] tracking-[-0.02em] [font-stretch:78%]">
-            {A && B ? t("compare.vs", { a: A.p.full_name, b: B.p.full_name }) : t("compare.title")}
+          <h1
+            className="whitespace-nowrap font-display font-black leading-[0.95] tracking-[-0.02em] [font-stretch:78%]"
+            // one line whatever the names: a letter of this condensed bold face is up to ~0.56em wide, so size to the page width
+            style={{ fontSize: `min(84px, calc((min(100vw, 1160px) - 48px) / ${(title.length * 0.56).toFixed(2)}))` }}
+          >
+            {title}
           </h1>
         </div>
       </header>
