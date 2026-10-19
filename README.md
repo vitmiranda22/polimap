@@ -42,10 +42,10 @@ uv run pytest
 
 1. **Code on GitHub**: `gh auth login`, then create the repository and `git push -u origin main`.
 2. **Database**: create the Supabase project (the data is ~800 MB, over the free tier's 500 MB, so the Pro plan),
-   put its connection string in `.env` as `SUPABASE_DATABASE_URL`, run `.venv\Scripts\alembic upgrade head`
+   put its **session pooler** connection string in `.env` as `SUPABASE_DATABASE_URL` (the direct `db.<project>.supabase.co` address is IPv6-only), run `.venv\Scripts\alembic upgrade head`
    against it once (set `DATABASE_URL` to it for that command), then `scripts\deploy_to_supabase.bat`.
 3. **API**: deploy the `Dockerfile` (Fly.io, Render or Railway) with
-   `DATABASE_URL` = the Supabase URL written as `postgresql+psycopg://...`,
+   `DATABASE_URL` = the same pooler URL written as `postgresql+psycopg://...`,
    `CORS_ORIGINS` = the site's address, `IP_SALT` = any long random text. Check `<api address>/health`.
 4. **Website**: import `apps/web` into Vercel with `NEXT_PUBLIC_API_URL` = the API's address and
    `NEXT_PUBLIC_SITE_URL` = the domain. The build reads the API (sitemaps), so deploy the API first.
