@@ -1854,6 +1854,41 @@ def run_state_legislators() -> int:
     return len(people)
 
 
+# parliament records with no Wikidata match yet: (source key, seat on Wikidata, language of the aliases)
+_SEATS = [("congreso", "Q18171345", "es"), ("senado", "Q18964326", "pt"), ("camara", "Q20058725", "pt"),
+          ("assemblee", "Q3044918", "fr"), ("cacommons", "Q15964890", "fr"), ("ep", "Q27169", "en")]
+
+
+def run_match_seats() -> dict[str, int]:
+    """Links parliament records that came in by name only (Spain's two surnames,
+    Brazil's parliamentary names) to their Wikidata person among everyone who
+    held that seat. If that person is already here, the two records are merged;
+    otherwise the record gets the Wikidata ID (and later a photo and bio).
+    Unclear matches are left alone. Safe to rerun."""
+    out = {}
+    with get_session() as session:
+        for source, seat, lang in _SEATS:
+            people = [(r[0], r[1], r[2].isoformat() if r[2] else None) for r in session.execute(text(
+                f"SELECT id, full_name, birth_date FROM person WHERE source_ids ? '{source}' AND wikidata_qid IS NULL"))]
+            if not people:
+                continue
+            matches = wikidata_lookup.match_people(people, wikidata_lookup.fetch_holders(seat, lang))
+            existing = {r[0]: (r[1], r[2]) for r in session.execute(text(
+                f"SELECT wikidata_qid, id, source_ids ? '{source}' FROM person WHERE wikidata_qid = ANY(:q)"), {"q": list(matches.values())})}
+            merged = linked = 0
+            for pid, qid in matches.items():
+                if qid not in existing:
+                    session.execute(text("UPDATE person SET wikidata_qid = :q WHERE id = :p"), {"q": qid, "p": pid})
+                    linked += 1
+                elif not existing[qid][1]:  # a target with its own record from this parliament is someone else
+                    merge_people(session, pid, existing[qid][0])
+                    merged += 1
+            session.commit()
+            out[source] = {"merged": merged, "linked": linked, "left": len(people) - merged - linked}
+            print(f"match seats: {source}: {out[source]}")
+    return out
+
+
 _REPORTS = Path(__file__).resolve().parents[2] / "reports"
 
 
@@ -2019,7 +2054,7 @@ if __name__ == "__main__":
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
         "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "br-bills": run_br_bills, "authority": run_authority_scores,
-        "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
+        "match-seats": run_match_seats, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
     }.get(
         sys.argv[1] if sys.argv[1:] else "", run_phase1
     )()

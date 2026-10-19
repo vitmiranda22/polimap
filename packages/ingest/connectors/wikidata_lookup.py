@@ -6,6 +6,7 @@ bishops and newsroom editors too. A troll's made-up name or a celebrity ends up
 "not found" or "not a politician" in the review report instead of on the site."""
 import re
 import time
+import unicodedata
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
@@ -92,6 +93,81 @@ def describe(qids: list[str]) -> list[dict]:
     for c in out:
         c["positions"] = [names.get(p, p) for p in c["positions"]]
     return out
+
+
+HOLDERS_QUERY = """SELECT ?p ?name ?dob WHERE {{
+  ?p wdt:P39/wdt:P279* wd:{position} .
+  {{ ?p rdfs:label ?name }} UNION {{ ?p skos:altLabel ?name }}
+  FILTER(LANG(?name) IN ("en", "mul", "{lang}"))
+  OPTIONAL {{ ?p wdt:P569 ?dob }}
+}}"""
+
+
+def fetch_holders(position: str, lang: str) -> dict[str, tuple[set[str], str | None]]:
+    """{qid: (names and aliases, birth date)} for everyone who held `position` or a narrower one."""
+    from packages.ingest.connectors import wikidata_world as w  # its retrying SPARQL client
+    out: dict[str, tuple[set[str], str | None]] = {}
+    for p, name, dob in w._query_tsv(HOLDERS_QUERY.format(position=position, lang=lang)):
+        names, birth = out.setdefault(w._iri_tail(p), (set(), None))
+        if n := w._literal(name):
+            names.add(n)
+        if not birth and (d := w._date(dob)):
+            out[w._iri_tail(p)] = (names, d.isoformat())
+    return out
+
+
+_PARTICLES = {"de", "da", "do", "dos", "das", "del", "la", "las", "los", "y", "e", "i", "van", "von", "der", "le", "du", "des", "di"}
+
+
+def name_tokens(name: str) -> list[str]:
+    """'Pedro Sánchez Pérez-Castejón' -> ['pedro', 'sanchez', 'perez', 'castejon']"""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return [t for t in re.sub(r"[^a-z ]", " ", plain).split() if t not in _PARTICLES]
+
+
+def same_person(a: str, b: str) -> bool:
+    """Same first name, and every word of the shorter name is in the longer one
+    (official records add a second surname or middle names)."""
+    ta, tb = name_tokens(a), name_tokens(b)
+    short, long_ = sorted((ta, tb), key=len)
+    return len(short) >= 2 and ta[0] == tb[0] and set(short) <= set(long_)
+
+
+def match_people(people: list[tuple], holders: dict[str, tuple[set[str], str | None]]) -> dict:
+    """people: [(id, name, birth ISO date or None)] -> {id: qid}, only where exactly
+    one office holder fits (birth dates, when both known, must agree) and no two
+    people claim the same holder."""
+    by_first: dict[str, list[str]] = {}
+    for qid, (names, _) in holders.items():
+        for first in {name_tokens(n)[0] for n in names if name_tokens(n)}:
+            by_first.setdefault(first, []).append(qid)
+    found: dict = {}
+    for pid, name, birth in people:
+        tokens = name_tokens(name)
+        if not tokens:
+            continue
+        fits = set()
+        for q in by_first.get(tokens[0], []):
+            if birth and holders[q][1] and birth != holders[q][1]:
+                continue
+            for n in holders[q][0]:
+                if not same_person(name, n):
+                    continue
+                short, long_ = sorted((len(tokens), len(name_tokens(n))))
+                # "Luis Piza" alone is too little of "Luís de Toledo Piza e Almeida": also need most of the words or the same birthday
+                if short * 2 > long_ or (birth and birth == holders[q][1]):
+                    fits.add(q)
+                    break
+        if len(fits) > 1 and birth:
+            fits = {q for q in fits if holders[q][1] == birth} or fits
+        if len(fits) > 1:  # an alias spelling out the full official name settles it
+            fits = {q for q in fits if any(sorted(name_tokens(n)) == sorted(tokens) for n in holders[q][0])} or fits
+        if len(fits) == 1:
+            found[pid] = fits.pop()
+    claimed: dict[str, int] = {}
+    for q in found.values():
+        claimed[q] = claimed.get(q, 0) + 1
+    return {pid: q for pid, q in found.items() if claimed[q] == 1}
 
 
 def _fold(s: str) -> str:  # name/country comparison ignoring case and spacing

@@ -36,6 +36,7 @@ for %%S in (
     es
     executive
     merge
+    match-seats
     affiliations
     party-countries
     fix-parties

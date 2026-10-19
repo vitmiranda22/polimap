@@ -341,7 +341,7 @@ def merge_people(session: Session, duplicate_id: uuid.UUID, target_id: uuid.UUID
         "DELETE FROM endorsement d USING endorsement t WHERE d.person_id = :dup AND t.person_id = :target "
         "AND t.ballot_measure_id = d.ballot_measure_id"
     ), p)
-    for table in ("vote_cast", "sponsorship", "endorsement", "term", "score", "stance", "statement"):
+    for table in ("vote_cast", "sponsorship", "endorsement", "term", "score", "stance", "statement", "executive_action", "report", "suggestion"):
         session.execute(text(f"UPDATE {table} SET person_id = :target WHERE person_id = :dup"), p)
     session.execute(text(
         "UPDATE person t SET source_ids = d.source_ids || t.source_ids, "
