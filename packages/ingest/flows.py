@@ -1573,6 +1573,7 @@ def run_insights() -> dict[str, int]:
     Heads of government (Wikidata P6) decide which party is "government"."""
     import json
 
+    from packages.api.routers import countries as countries_router
     from packages.scoring import insights
 
     leaders = {_literal_or(iso).upper(): wikidata_world._iri_tail(q) for iso, q in wikidata_world._query_tsv(
@@ -1585,7 +1586,8 @@ def run_insights() -> dict[str, int]:
                   "says_votes": insights.says_votes(session),
                   "countries_years": insights.countries_by_year(session), "laws_years": insights.laws_by_year(session),
                   "government_years": insights.government_by_year(session, _us_president_party()),
-                  "gender_years": insights.gender_by_year(session), "changes": insights.changes(session)}
+                  "gender_years": insights.gender_by_year(session), "changes": insights.changes(session),
+                  "country_list": countries_router.country_rows(session)}
         for key, data in charts.items():
             session.execute(text(
                 "INSERT INTO insight (key, data, computed_at) VALUES (:k, CAST(:d AS jsonb), :t) "
