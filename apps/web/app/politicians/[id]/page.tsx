@@ -137,7 +137,7 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-[1160px] flex-col gap-16 px-6 py-12 pb-16 text-base">
+      <main id="main" className="mx-auto flex max-w-[1160px] flex-col gap-16 px-6 py-12 pb-16 text-base">
         <div className="flex flex-wrap gap-14">
           <section aria-labelledby="stands" className="flex min-w-0 flex-[999_1_560px] flex-col gap-5">
             <h2 id="stands" className="font-display text-[30px] font-extrabold">{t("profile.stands")}</h2>

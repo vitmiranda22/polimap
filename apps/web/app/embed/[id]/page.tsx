@@ -17,7 +17,7 @@ export default async function EmbedPage({ params }: { params: Promise<{ id: stri
   if (!p || !compass) notFound();
   return (
     // embed-root hides the site footer (globals.css)
-    <main className="embed-root flex flex-col gap-3 bg-[#F6F3EE] p-4">
+    <main id="main" className="embed-root flex flex-col gap-3 bg-[#F6F3EE] p-4">
       <div className="flex items-center gap-3">
         <Avatar src={p.photo_url} alt="" className="h-14 w-12 flex-none !bg-[#DDD5C7]" />
         <div className="flex min-w-0 flex-col">

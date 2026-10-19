@@ -10,7 +10,7 @@ export default function MethodologyPage() {
           <SiteNav />
         </div>
       </header>
-      <main className="mx-auto flex max-w-[720px] flex-col gap-10 px-6 py-12 pb-16 text-base leading-relaxed">
+      <main id="main" className="mx-auto flex max-w-[720px] flex-col gap-10 px-6 py-12 pb-16 text-base leading-relaxed">
         <div className="flex flex-col gap-3">
           <h1 className="font-display text-[clamp(34px,5vw,48px)] font-extrabold leading-[1.03] tracking-[-0.02em]">How scores work</h1>
           <p className="text-lg text-body">

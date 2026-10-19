@@ -13,6 +13,7 @@ export function formatNumber(lang: Lang, n: number): string {
 const en = {
   "nav.countries": "Countries",
   "nav.how": "How scores work",
+  "nav.skip": "Skip to content",
   "nav.changes": "This month",
   "changes.title": "This month",
   "changes.intro": "What changed in the last {days} days: the laws each parliament passed, who moved on the compass, and who joined it.",
@@ -166,6 +167,7 @@ export type Key = keyof typeof en;
 const pt: Record<Key, string> = {
   "nav.countries": "Países",
   "nav.how": "Como funcionam as notas",
+  "nav.skip": "Pular para o conteúdo",
   "nav.changes": "Este mês",
   "changes.title": "Este mês",
   "changes.intro": "O que mudou nos últimos {days} dias: as leis que cada parlamento aprovou, quem se moveu na bússola e quem entrou nela.",
@@ -318,6 +320,7 @@ const pt: Record<Key, string> = {
 const es: Record<Key, string> = {
   "nav.countries": "Países",
   "nav.how": "Cómo funcionan las puntuaciones",
+  "nav.skip": "Saltar al contenido",
   "nav.changes": "Este mes",
   "changes.title": "Este mes",
   "changes.intro": "Qué cambió en los últimos {days} días: las leyes que aprobó cada parlamento, quién se movió en la brújula y quién entró.",
@@ -470,6 +473,7 @@ const es: Record<Key, string> = {
 const fr: Record<Key, string> = {
   "nav.countries": "Pays",
   "nav.how": "Comment fonctionnent les scores",
+  "nav.skip": "Aller au contenu",
   "nav.changes": "Ce mois-ci",
   "changes.title": "Ce mois-ci",
   "changes.intro": "Ce qui a changé ces {days} derniers jours : les lois adoptées par chaque parlement, qui a bougé sur la boussole et qui l'a rejointe.",

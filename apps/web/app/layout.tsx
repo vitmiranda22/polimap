@@ -3,7 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import SiteFooter from "./components/SiteFooter";
 import { I18nProvider } from "./components/I18n";
-import { getLang } from "@/lib/i18n-server";
+import { getLang, getT } from "@/lib/i18n-server";
 import { SITE_URL } from "@/lib/site";
 
 const display = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-display" });
@@ -20,10 +20,13 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const lang = await getLang();
+  const [lang, t] = await Promise.all([getLang(), getT()]);
   return (
     <html lang={lang} className={`${display.variable} ${body.variable} ${mono.variable}`}>
       <body className="bg-[#F6F3EE] font-sans text-[15px] leading-normal text-ink antialiased">
+        <a href="#main" className="sr-only z-50 bg-ink px-4 py-2 font-semibold text-white focus:not-sr-only focus:absolute focus:left-4 focus:top-4">
+          {t("nav.skip")}
+        </a>
         <I18nProvider lang={lang}>
           {children}
           <SiteFooter />

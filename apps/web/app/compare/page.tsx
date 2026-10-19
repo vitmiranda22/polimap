@@ -45,7 +45,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-[1160px] flex-col gap-12 px-6 py-10 pb-16">
+      <main id="main" className="mx-auto flex max-w-[1160px] flex-col gap-12 px-6 py-10 pb-16">
         <div className="grid gap-6 md:grid-cols-2">
           {[
             { side: A, key: "a", other: b },

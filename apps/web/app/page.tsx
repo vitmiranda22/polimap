@@ -43,7 +43,7 @@ export default async function HomePage() {
         </div>
       </header>
 
-      <main className="mx-auto flex max-w-[1160px] flex-col gap-16 px-6 py-12 pb-16">
+      <main id="main" className="mx-auto flex max-w-[1160px] flex-col gap-16 px-6 py-12 pb-16">
         <div className="grid gap-x-10 gap-y-14 md:grid-cols-2">
           {insights.countries.length > 0 && (
             <InsightCard

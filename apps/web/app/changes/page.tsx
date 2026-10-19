@@ -28,7 +28,7 @@ export default async function ChangesPage() {
           <p className="max-w-[640px] text-lg leading-relaxed text-[#3B3830]">{t("changes.intro", { days: data?.days ?? 31 })}</p>
         </div>
       </header>
-      <main className="mx-auto flex max-w-[1160px] flex-col gap-14 px-6 py-10 pb-16">
+      <main id="main" className="mx-auto flex max-w-[1160px] flex-col gap-14 px-6 py-10 pb-16">
         {!data ? (
           <p className="text-[#6A6458]">{t("changes.none")}</p>
         ) : (

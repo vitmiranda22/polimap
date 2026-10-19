@@ -48,7 +48,7 @@ export default async function CountryPage({ params }: { params: Promise<{ iso: s
           </div>
         </div>
       </header>
-      <main className="mx-auto flex max-w-[1200px] flex-col gap-4 px-6 py-8 pb-14">
+      <main id="main" className="mx-auto flex max-w-[1200px] flex-col gap-4 px-6 py-8 pb-14">
         <h2 className="font-display text-[22px] font-bold">{t("country.az")}</h2>
         <PoliticianList country={country.iso2} initial={first} />
       </main>

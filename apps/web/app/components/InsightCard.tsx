@@ -82,7 +82,7 @@ export default function InsightCard({
       <h2 className="font-display text-[26px] font-extrabold leading-tight">{title}</h2>
       <div
         role="img"
-        aria-label={`${title}, ${stop === "now" ? "today" : stop}: ${[
+        aria-label={`${title}, ${stop === "now" ? t("chart.today") : stop}: ${[
           ...shownPoints.map((p) => `${p.name ?? p.label} ${fmt(p.x)}, ${fmt(p.y)}`),
           ...shownPairs.map((p) => `${p.label}: ${pairNames?.[0]} ${fmt(p.a.x)}, ${fmt(p.a.y)}; ${pairNames?.[1]} ${fmt(p.b.x)}, ${fmt(p.b.y)}`),
         ].join("; ")}`}

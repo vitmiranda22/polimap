@@ -11,7 +11,7 @@ export default function PrivacyPage() {
       <header className="mx-auto max-w-[1160px] px-6">
         <SiteNav />
       </header>
-      <main className="mx-auto flex max-w-[760px] flex-col gap-10 px-6 py-10 pb-16 text-base leading-relaxed text-[#3B3830]">
+      <main id="main" className="mx-auto flex max-w-[760px] flex-col gap-10 px-6 py-10 pb-16 text-base leading-relaxed text-[#3B3830]">
         <h1 className="font-display text-[clamp(40px,6vw,64px)] font-black leading-[0.95] tracking-[-0.02em] text-ink [font-stretch:78%]">
           Privacy
         </h1>
