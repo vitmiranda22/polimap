@@ -6,6 +6,7 @@ person is looked up by bioguide first and falls back to creating a new row. Fuzz
 matching is deferred until a source without a bioguide ID is added (Phase 3+).
 """
 import unicodedata
+import re
 import uuid
 from datetime import date as date_type
 
@@ -160,8 +161,10 @@ def bulk_upsert_vote_casts(
     session: Session, rows: list[dict[str, uuid.UUID | str]]
 ) -> None:
     """Single round-trip for many rows (Voteview volume is 10^5+ rows per
-    Congress, too many for one statement per row).
+    Congress, too many for one statement per row). Absences aren't stored:
+    they place no one and were 11% of 61M rows.
     """
+    rows = [r for r in rows if r["option"] != "absent"]
     if not rows:
         return
     stmt = insert(VoteCast).values(rows)
@@ -185,8 +188,31 @@ def current_president_id(session: Session) -> uuid.UUID | None:
     ).scalar()
 
 
+def score_series(model_version: str | None) -> str:
+    """'wikidata-estimate-2026-10' -> 'wikidata-estimate': monthly runs of one method are one series
+    ('camara-svd-57', a legislature, stays as it is)."""
+    return re.sub(r"-\d{4}-\d{2}$", "", model_version or "")
+
+
+SERIES_SQL = r"regexp_replace(model_version, '-\d{4}-\d{2}$', '')"
+
+
 def insert_scores(session: Session, rows: list[dict]) -> None:
-    """Append-only (ARCHITECTURE.md §5): each scoring run adds rows, never updates."""
+    """Append-only (ARCHITECTURE.md §5): each scoring run adds rows, never updates.
+    A row equal to that series' latest value isn't added: monthly reruns repeated
+    unchanged values (43% of the table), and the earlier row already says it."""
+    if not rows:
+        return
+    latest = {
+        (r.person_id, r.axis_id, r.method, r.series): r.value
+        for r in session.execute(text(
+            f"""SELECT DISTINCT ON (person_id, axis_id, method, {SERIES_SQL}) person_id, axis_id, method, {SERIES_SQL} AS series, value
+                FROM score WHERE person_id = ANY(:p) ORDER BY person_id, axis_id, method, {SERIES_SQL}, computed_at DESC"""),
+            {"p": list({r["person_id"] for r in rows})})
+    }
+    rows = [r for r in rows
+            if (prev := latest.get((r["person_id"], r["axis_id"], r["method"], score_series(r.get("model_version"))))) is None
+            or abs(prev - r["value"]) > 1e-9]
     if rows:
         session.execute(insert(Score), rows)
 

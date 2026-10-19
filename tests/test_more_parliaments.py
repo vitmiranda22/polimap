@@ -124,3 +124,10 @@ def test_dk_member_and_no_dates() -> None:
     m = dk_folketing.member({"navn": "Ida Auken", "biografi": "<member><partyShortname>S</partyShortname><born>22-04-1978</born></member>"})
     assert m == {"name": "Ida Auken", "party": "S", "birth_date": d(1978, 4, 22)}
     assert no_storting.ms_date("/Date(-401493600000+0200)/") == d(1957, 4, 12)  # before 1970 (Windows can't use fromtimestamp)
+
+
+def test_score_series_ignores_the_month_only() -> None:
+    from packages.ingest.repository import score_series
+    assert score_series("wikidata-estimate-2026-10") == score_series("wikidata-estimate-2026-11") == "wikidata-estimate"
+    assert score_series("camara-svd-57") == "camara-svd-57"  # a legislature is its own series
+    assert score_series("riksdag-svd-2022") == "riksdag-svd-2022"
