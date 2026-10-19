@@ -108,7 +108,7 @@ export default function InsightCard({
             </svg>
             <span className={`absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent ${move}`} style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }} />
             <span className={`absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-white ${move}`} style={{ left: clamp(pctX(p.b.x)), top: clamp(pctY(p.b.y)) }} />
-            <span className={`absolute -translate-x-1/2 -translate-y-[130%] whitespace-nowrap bg-ink px-1.5 py-px font-mono text-[11px] text-white ${move}`} style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }}>
+            <span className={`absolute -translate-x-1/2 -translate-y-[135%] whitespace-nowrap rounded-full border-2 border-accent bg-white px-2 py-0.5 text-[11px] font-bold ${move}`} style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }}>
               {p.label}
             </span>
           </span>
