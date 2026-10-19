@@ -33,7 +33,7 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
     <div className="bg-[#F6F3EE]">
       <header className="mx-auto max-w-[1160px] px-6">
         <SiteNav />
-        <div className="flex flex-col gap-3 border-b-2 border-ink pb-8 pt-4">
+        <div className="flex flex-col items-center gap-3 border-b-2 border-ink pb-8 pt-4 text-center">
           <h1 className="font-display text-[clamp(44px,7vw,84px)] font-black leading-[0.9] tracking-[-0.02em] [font-stretch:78%]">
             {A && B ? t("compare.vs", { a: A.p.full_name, b: B.p.full_name }) : t("compare.title")}
           </h1>
@@ -69,17 +69,17 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
 
         {(A || B) && (
           <section aria-labelledby="both" className="flex flex-col gap-6">
-            <h2 id="both" className="font-display text-[30px] font-extrabold">{t("profile.stands")}</h2>
-            <div className="flex flex-wrap gap-12">
-              <div className="min-w-0 flex-[999_1_520px]">
+            <h2 id="both" className="text-center font-display text-[30px] font-extrabold">{t("profile.stands")}</h2>
+            <div className="flex flex-col items-center gap-10">
+              <div className="flex w-full max-w-[620px] justify-center">
                 <Compass data={A ? { ...A.c, label_x: null, label_y: null } : empty} name={A?.p.full_name ?? ""} other={bOnCompass} />
               </div>
-              <table className="h-fit flex-[1_1_320px] border-collapse text-left">
+              <table className="w-full max-w-[620px] border-collapse text-left">
                 <thead>
                   <tr className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">
                     <th className="border-b-2 border-ink py-2 font-medium" />
-                    <th className="border-b-2 border-ink px-3 py-2 font-medium text-accent">{A?.p.full_name ?? "—"}</th>
-                    <th className="border-b-2 border-ink px-3 py-2 font-medium text-[#9A4413]">{B?.p.full_name ?? "—"}</th>
+                    <th className="border-b-2 border-ink px-3 py-2 text-center font-medium text-accent">{A?.p.full_name ?? "—"}</th>
+                    <th className="border-b-2 border-ink px-3 py-2 text-center font-medium text-[#9A4413]">{B?.p.full_name ?? "—"}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -89,8 +89,8 @@ export default async function ComparePage({ searchParams }: { searchParams: Prom
                   ].map(([label, va, vb]) => (
                     <tr key={label as string}>
                       <th className="border-b border-[#D9D2C4] py-3 pr-4 text-sm font-semibold">{label}</th>
-                      <td className="border-b border-[#D9D2C4] px-3 py-3 font-display text-3xl font-black">{typeof va === "number" ? signed(va) : "—"}</td>
-                      <td className="border-b border-[#D9D2C4] px-3 py-3 font-display text-3xl font-black">{typeof vb === "number" ? signed(vb) : "—"}</td>
+                      <td className="border-b border-[#D9D2C4] px-3 py-3 text-center font-display text-3xl font-black">{typeof va === "number" ? signed(va) : "—"}</td>
+                      <td className="border-b border-[#D9D2C4] px-3 py-3 text-center font-display text-3xl font-black">{typeof vb === "number" ? signed(vb) : "—"}</td>
                     </tr>
                   ))}
                 </tbody>
