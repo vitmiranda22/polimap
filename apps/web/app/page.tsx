@@ -4,6 +4,7 @@ import InsightCard from "./components/InsightCard";
 import PoliticianSearch from "./components/PoliticianSearch";
 import SiteNav from "./components/SiteNav";
 import { getNum, getT } from "@/lib/i18n-server";
+import { SITE_URL } from "@/lib/site";
 
 export default async function HomePage() {
   const [countries, insights, t, num] = await Promise.all([listCountries(), getInsights(), getT(), getNum()]);
@@ -12,8 +13,26 @@ export default async function HomePage() {
   const total = countries.reduce((n, c) => n + c.politicians, 0);
   const oldest = countries.map((c) => c.votes_since).filter(Boolean).sort()[0]?.slice(0, 4);
 
+  // schema.org WebSite + Dataset: what the site is, for search engines, Google Dataset Search and AI assistants
+  const jsonLd = [
+    { "@context": "https://schema.org", "@type": "WebSite", name: "Polimap", url: SITE_URL },
+    {
+      "@context": "https://schema.org",
+      "@type": "Dataset",
+      name: "Polimap: where the world's politicians stand",
+      description: `${total.toLocaleString("en-US")} politicians from ${countries.length} countries on one political compass (economic left–right and libertarian–authoritarian, each −1 to +1), placed by their recorded votes, the laws they sign and their parties. Updated monthly.`,
+      url: SITE_URL,
+      creator: { "@type": "Organization", name: "Polimap", url: SITE_URL },
+      isAccessibleForFree: true,
+      temporalCoverage: `${oldest ?? "1789"}/..`,
+      spatialCoverage: "Worldwide",
+      keywords: ["political compass", "politicians", "roll-call votes", "ideology", "parliament"],
+    },
+  ];
+
   return (
     <div className="bg-[#F6F3EE]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <header className="mx-auto max-w-[1160px] px-6">
         <SiteNav />
         <div className="flex flex-wrap items-end gap-10 border-b-2 border-ink pb-10 pt-4">

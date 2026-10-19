@@ -24,7 +24,7 @@ import { VOTE_BADGE as BADGE } from "@/lib/votes";
 import { getNum, getT } from "@/lib/i18n-server";
 import VoteLog from "./VoteLog";
 
-export const revalidate = 3600;
+export const revalidate = 604800; // a week: the data changes monthly, and 750k profiles being crawled would otherwise keep the database busy
 
 const DEM = { color: "#2A78D6", tint: "#F3F7FD", text: "#1C5CAB" };
 const REP = { color: "#E34948", tint: "#FDF4F4", text: "#A23434" };
@@ -113,8 +113,28 @@ export default async function PoliticianPage({ params }: { params: Promise<{ id:
   const pct = (d: string | null) => (((d ? new Date(d).getTime() : Date.now()) - first) / span) * 100;
   const termColor = (t: Term) => PARTY_COLORS.find(([re]) => re.test(t.party_name ?? ""))?.[1] ?? "#0E6A5A";
 
+  // schema.org Person, for search engines and AI assistants to read who this is and where they stand
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: politician.full_name,
+    url: `${SITE_URL}/politicians/${politician.id}`,
+    ...(politician.photo_url && { image: politician.photo_url }),
+    ...(politician.birth_date && { birthDate: politician.birth_date }),
+    ...(politician.chamber && { jobTitle: politician.chamber }),
+    ...(politician.party_name && { memberOf: { "@type": "PoliticalParty", name: politician.party_name } }),
+    ...(politician.country_name && { nationality: { "@type": "Country", name: politician.country_name } }),
+    ...(politician.wikidata_qid && { sameAs: [`https://www.wikidata.org/wiki/${politician.wikidata_qid}`] }),
+    description: [
+      eyebrow,
+      compass.x !== null && compass.y !== null && `Political compass: left–right ${signed(compass.x)}, libertarian–authoritarian ${signed(compass.y)} (−1 to +1).`,
+      summary,
+    ].filter(Boolean).join(" "),
+  };
+
   return (
     <div className="bg-[#F6F3EE]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") /* no "</script>" in the data can close the tag early */ }} />
       <header className="mx-auto max-w-[1160px] px-6">
         <SiteNav />
         <div className="grid items-end gap-10 border-b-2 border-ink pb-10 pt-4 md:grid-cols-[auto_minmax(0,1fr)]">

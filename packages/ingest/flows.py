@@ -2345,6 +2345,33 @@ def run_pull_forms() -> int:
     return pulled
 
 
+SITE = "https://polimap.wiki"
+_WEB_PUBLIC = Path(__file__).resolve().parents[2] / "apps" / "web" / "public"
+
+
+def run_indexnow() -> int:
+    """Tells Bing (and Yandex, Seznam, Naver, which share IndexNow) about every page, so they don't
+    wait to discover 750k profiles by crawling; Bing's index feeds ChatGPT search and Copilot. The key
+    is the 32-hex-character file in apps/web/public, served at the site root as proof of ownership."""
+    key_file = next(f for f in _WEB_PUBLIC.glob("*.txt") if len(f.stem) == 32 and f.read_text().strip() == f.stem)
+    with get_session() as session:
+        urls = [SITE, f"{SITE}/methodology", f"{SITE}/sources", f"{SITE}/changes", f"{SITE}/privacy", f"{SITE}/suggest"]
+        urls += [f"{SITE}/countries/{iso}" for (iso,) in session.execute(text(
+            "SELECT DISTINCT c.iso2 FROM country c JOIN person p ON p.country_id = c.id"))]
+        urls += [f"{SITE}/politicians/{pid}" for (pid,) in session.execute(text("SELECT id FROM person ORDER BY id"))]
+    sent = 0
+    for start in range(0, len(urls), 10_000):  # the protocol's limit per request
+        r = httpx.post("https://api.indexnow.org/indexnow", timeout=120.0, json={
+            "host": SITE.removeprefix("https://"), "key": key_file.stem, "keyLocation": f"{SITE}/{key_file.name}",
+            "urlList": urls[start : start + 10_000]})
+        if r.status_code not in (200, 202):
+            print(f"indexnow: stopped at {start}: HTTP {r.status_code} {r.text[:200]}")
+            break
+        sent += len(urls[start : start + 10_000])
+    print(f"indexnow: {sent} of {len(urls)} URLs submitted")
+    return sent
+
+
 def _close_reports(status: str) -> int:
     n = 0
     with get_session() as session:
@@ -2371,7 +2398,7 @@ if __name__ == "__main__":
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
         "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "se": run_se_riksdag, "it": run_it_camera, "nl": run_nl_tweede_kamer, "cl": run_cl_camara, "ar": run_ar_diputados, "au": run_au_reps, "mx": run_mx_diputados, "pl": run_pl_sejm, "ie": run_ie_dail, "fi": run_fi_eduskunta, "dk": run_dk_folketing, "no": run_no_storting, "ch": run_ch_nationalrat, "cz": run_cz_psp, "pt": run_pt_assembleia, "at": run_at_nationalrat, "br-bills": run_br_bills, "authority": run_authority_scores,
-        "match-seats": run_match_seats, "pull-forms": run_pull_forms, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
+        "match-seats": run_match_seats, "pull-forms": run_pull_forms, "indexnow": run_indexnow, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
         "report-fixed": lambda: _close_reports("fixed"), "report-rejected": lambda: _close_reports("rejected"),
     }.get(
         sys.argv[1] if sys.argv[1:] else "", run_phase1

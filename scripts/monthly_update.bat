@@ -62,6 +62,7 @@ for %%S in (
     code-votes
     authority
     insights
+    indexnow
 ) do (
     echo ==== %%S %DATE% %TIME% >> "%LOG%"
     .venv\Scripts\python.exe -m packages.ingest.flows %%S >> "%LOG%" 2>&1
