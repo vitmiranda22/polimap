@@ -13,6 +13,10 @@ export function formatNumber(lang: Lang, n: number): string {
 const en = {
   "nav.countries": "Countries",
   "nav.how": "How scores work",
+  "chart.clickHint": "Click a label to see it alone.",
+  "chart.showing": "Showing only {label}.",
+  "chart.showAll": "Show all",
+  "chart.only": "Show only {label}",
   "nav.skip": "Skip to content",
   "nav.changes": "This month",
   "changes.title": "This month",
@@ -167,6 +171,10 @@ export type Key = keyof typeof en;
 const pt: Record<Key, string> = {
   "nav.countries": "Países",
   "nav.how": "Como funcionam as notas",
+  "chart.clickHint": "Clique num rótulo para vê-lo sozinho.",
+  "chart.showing": "Mostrando só {label}.",
+  "chart.showAll": "Mostrar todos",
+  "chart.only": "Mostrar só {label}",
   "nav.skip": "Pular para o conteúdo",
   "nav.changes": "Este mês",
   "changes.title": "Este mês",
@@ -320,6 +328,10 @@ const pt: Record<Key, string> = {
 const es: Record<Key, string> = {
   "nav.countries": "Países",
   "nav.how": "Cómo funcionan las puntuaciones",
+  "chart.clickHint": "Haz clic en una etiqueta para verla sola.",
+  "chart.showing": "Mostrando solo {label}.",
+  "chart.showAll": "Mostrar todos",
+  "chart.only": "Mostrar solo {label}",
   "nav.skip": "Saltar al contenido",
   "nav.changes": "Este mes",
   "changes.title": "Este mes",
@@ -473,6 +485,10 @@ const es: Record<Key, string> = {
 const fr: Record<Key, string> = {
   "nav.countries": "Pays",
   "nav.how": "Comment fonctionnent les scores",
+  "chart.clickHint": "Cliquez sur une étiquette pour la voir seule.",
+  "chart.showing": "Seulement {label}.",
+  "chart.showAll": "Tout afficher",
+  "chart.only": "Afficher seulement {label}",
   "nav.skip": "Aller au contenu",
   "nav.changes": "Ce mois-ci",
   "changes.title": "Ce mois-ci",

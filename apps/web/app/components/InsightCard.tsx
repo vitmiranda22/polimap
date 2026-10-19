@@ -43,9 +43,13 @@ export default function InsightCard({
   const stops = [...years, "now"];
   const [i, setI] = useState(stops.length - 1);
   const [playing, setPlaying] = useState(false);
+  const [focus, setFocus] = useState<string | null>(null); // a clicked label: show only that one
   const stop = stops[i];
-  const shownPoints = stop === "now" || !pointYears ? points : pointYears[stop] ?? [];
-  const shownPairs = stop === "now" || !pairYears ? pairs : pairYears[stop] ?? [];
+  const only = <T extends { label: string }>(rows: T[]) => (focus ? rows.filter((r) => r.label === focus) : rows);
+  const shownPoints = only(stop === "now" || !pointYears ? points : pointYears[stop] ?? []);
+  const shownPairs = only(stop === "now" || !pairYears ? pairs : pairYears[stop] ?? []);
+  const pick = (label: string) => setFocus((f) => (f === label ? null : label));
+  const chip = "rounded-full border-2 border-accent bg-white px-2 py-0.5 text-[11px] font-bold hover:bg-accent-soft focus-visible:z-10";
 
   useEffect(() => {
     if (!playing) return;
@@ -80,8 +84,16 @@ export default function InsightCard({
     <section className="flex flex-col gap-3.5 border-t-2 border-ink pt-4">
       <div className="font-mono text-xs uppercase tracking-[0.08em] text-[#6A6458]">{kicker}</div>
       <h2 className="font-display text-[26px] font-extrabold leading-tight">{title}</h2>
+      <div className="flex min-h-8 items-center justify-between gap-3 text-sm">
+        <span className="text-[#6A6458]">{focus ? t("chart.showing", { label: focus }) : t("chart.clickHint")}</span>
+        {focus && (
+          <button type="button" onClick={() => setFocus(null)} className="flex-none border-2 border-ink bg-white px-3 py-0.5 font-semibold hover:bg-[#FBFAF7]">
+            {t("chart.showAll")}
+          </button>
+        )}
+      </div>
       <div
-        role="img"
+        role="group"
         aria-label={`${title}, ${stop === "now" ? t("chart.today") : stop}: ${[
           ...shownPoints.map((p) => `${p.name ?? p.label} ${fmt(p.x)}, ${fmt(p.y)}`),
           ...shownPairs.map((p) => `${p.label}: ${pairNames?.[0]} ${fmt(p.a.x)}, ${fmt(p.a.y)}; ${pairNames?.[1]} ${fmt(p.b.x)}, ${fmt(p.b.y)}`),
@@ -108,20 +120,34 @@ export default function InsightCard({
             </svg>
             <span className={`absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent ${move}`} style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }} />
             <span className={`absolute h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-accent bg-white ${move}`} style={{ left: clamp(pctX(p.b.x)), top: clamp(pctY(p.b.y)) }} />
-            <span className={`absolute -translate-x-1/2 -translate-y-[135%] whitespace-nowrap rounded-full border-2 border-accent bg-white px-2 py-0.5 text-[11px] font-bold ${move}`} style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }}>
-              {p.label}
-            </span>
           </span>
         ))}
+        {shownPairs.map((p) => (
+          <button
+            type="button"
+            key={`${p.label}-chip`}
+            onClick={() => pick(p.label)}
+            aria-pressed={focus === p.label}
+            aria-label={focus === p.label ? t("chart.showAll") : t("chart.only", { label: p.label })}
+            className={`absolute -translate-x-1/2 -translate-y-[135%] whitespace-nowrap ${chip} ${move}`}
+            style={{ left: clamp(pctX(p.a.x)), top: clamp(pctY(p.a.y)) }}
+          >
+            {p.label}
+          </button>
+        ))}
         {chips.map((p) => (
-          <span
+          <button
+            type="button"
             key={p.label}
+            onClick={() => pick(p.label)}
+            aria-pressed={focus === p.label}
             title={`${p.name ?? p.label}: ${fmt(p.x)} · ${fmt(p.y)}`}
-            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border-2 border-accent bg-white px-2 py-0.5 text-[11px] font-bold ${move}`}
+            aria-label={`${p.name ?? p.label} ${fmt(p.x)}, ${fmt(p.y)}. ${focus === p.label ? t("chart.showAll") : t("chart.only", { label: p.label })}`}
+            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap ${chip} ${move}`}
             style={{ left: p.left, top: p.top }}
           >
             {p.label}
-          </span>
+          </button>
         ))}
         {shownPoints.length === 0 && shownPairs.length === 0 && (
           <span className="absolute inset-x-0 top-[calc(50%-34px)] text-center text-sm text-[#6A6458]">{t("chart.noRecords", { year: stop })}</span>
