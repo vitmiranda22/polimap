@@ -72,27 +72,31 @@ export default function InsightCard({
   const pctX = (x: number) => ((x + r) / (2 * r)) * 100;
   const pctY = (y: number) => ((r - y) / (2 * r)) * 100;
   const clamp = (v: number) => `${Math.min(96, Math.max(4, v))}%`;
-  // a label that would cover an earlier one takes the nearest clear spot above or below (widths from the name's length)
+  // Labels go just above their dot; one that would cover an earlier label takes the nearest clear spot
+  // above, below, left or right of the dot (half widths in % from the name's length), with a line back to it.
   const placed: { x: number; y: number; w: number }[] = [];
-  const settle = (label: string, x: number, y0: number) => {
+  const settle = (label: string, dx0: number, dy0: number) => {
     const w = full(label).length * 0.75 + 2.5;
-    const free = (y: number) => y >= 4 && y <= 96 && !placed.some((q) => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 4.5);
-    let y = Math.min(96, Math.max(4, y0));
-    for (let k = 1; !free(y) && k < 40; k++) y = Math.min(96, Math.max(4, y0)) + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 4.5;
-    placed.push({ x, y, w });
-    return y;
+    const free = (x: number, y: number) =>
+      x - w >= 0 && x + w <= 100 && y >= 4 && y <= 96 && !placed.some((q) => Math.abs(q.x - x) < q.w + w && Math.abs(q.y - y) < 4.5);
+    const spots: [number, number][] = [];
+    for (let k = 0; k < 20; k++) for (const dy of [-4 - 4.5 * k, -4 + 4.5 * k]) for (const dx of [0, w + 1.5, -(w + 1.5)]) spots.push([dx, dy]);
+    spots.sort((a, b) => Math.hypot(a[0], a[1] + 4) - Math.hypot(b[0], b[1] + 4));
+    const [dx, dy] = spots.find(([dx, dy]) => free(dx0 + dx, dy0 + dy)) ?? [0, -4];
+    placed.push({ x: dx0 + dx, y: dy0 + dy, w });
+    return { x: dx0 + dx, y: dy0 + dy, moved: dx !== 0 || dy !== -4 };
   };
-  // each point is a dot at its true place with its label just above (a moved label keeps a line to its dot)
+  // each point is a dot at its true place with its label
   const chips = shownPoints.map((p) => {
-    const x = pctX(p.x);
-    const y = settle(p.label, x, pctY(p.y) - 4);
-    return { ...p, left: clamp(x), top: clamp(y), x, y, dotY: pctY(p.y) };
+    const dot = { x: pctX(p.x), y: pctY(p.y) };
+    const at = settle(p.label, dot.x, dot.y);
+    return { ...p, left: clamp(at.x), top: clamp(at.y), at, dot };
   });
-  // pair labels sit just above their filled dot
+  // pair labels belong to their filled dot
   const pairChips = shownPairs.map((p) => {
-    const x = pctX(p.a.x);
-    const y = settle(p.label, x, pctY(p.a.y) - 4);
-    return { ...p, left: clamp(x), top: clamp(y), x, y };
+    const dot = { x: pctX(p.a.x), y: pctY(p.a.y) };
+    const at = settle(p.label, dot.x, dot.y);
+    return { ...p, left: clamp(at.x), top: clamp(at.y), at, dot };
   });
   const move = "transition-[left,top] duration-300 ease-out";
 
@@ -139,15 +143,13 @@ export default function InsightCard({
           </span>
         ))}
         <svg aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none">
-          {[...pairChips.map((p) => ({ label: p.label, x: p.x, y: p.y, dotY: pctY(p.a.y) })), ...chips]
-            .filter((p) => Math.abs(p.y - (p.dotY - 4)) > 1)  // moved labels point back to their dot
-            .map((p) => (
-              <line key={p.label} x1={p.x} y1={p.y} x2={p.x} y2={p.dotY} stroke="#0E6A5A" strokeWidth="0.75" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
-            ))}
+          {[...pairChips, ...chips].filter((p) => p.at.moved).map((p) => (  // moved labels point back to their dot
+            <line key={p.label} x1={p.at.x} y1={p.at.y} x2={p.dot.x} y2={p.dot.y} stroke="#0E6A5A" strokeWidth="0.75" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+          ))}
         </svg>
         {chips.map((p) => (
           <span key={`${p.label}-dot`} aria-hidden className={`absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-accent ${move}`}
-            style={{ left: clamp(p.x), top: clamp(p.dotY) }} />
+            style={{ left: clamp(p.dot.x), top: clamp(p.dot.y) }} />
         ))}
         {pairChips.map((p) => (
           <button
