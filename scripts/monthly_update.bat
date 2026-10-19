@@ -43,6 +43,15 @@ for %%S in (
     ar
     mx
     au
+    pl
+    cz
+    no
+    dk
+    fi
+    ie
+    ch
+    at
+    pt
     executive
     merge
     match-seats

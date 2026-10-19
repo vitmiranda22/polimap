@@ -23,7 +23,7 @@ from packages.core.schemas.canonical import (
     CanonicalVoteCast,
     CanonicalVoteEvent,
 )
-from packages.ingest.connectors import ar_diputados, au_reps, br_bills, br_camara, br_senado, br_tse, ca_commons, ch_nationalrat, cl_camara, cz_psp, de_bundestag, dk_folketing, es_congreso, eu_parliament, fi_eduskunta, ie_dail, fi_kuntavaalit, fr_assemblee, fr_municipales, it_camera, mx_diputados, nl_tweede_kamer, no_storting, pl_sejm, se_riksdag, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_lookup, wikidata_world
+from packages.ingest.connectors import ar_diputados, at_nationalrat, au_reps, br_bills, br_camara, br_senado, br_tse, ca_commons, ch_nationalrat, cl_camara, cz_psp, de_bundestag, dk_folketing, es_congreso, eu_parliament, fi_eduskunta, ie_dail, fi_kuntavaalit, fr_assemblee, fr_municipales, it_camera, mx_diputados, nl_tweede_kamer, no_storting, pl_sejm, pt_assembleia, se_riksdag, uk_commons, us_federal_register, us_openstates, wikipedia_bios, wikidata_affiliations, wikidata_lookup, wikidata_world
 from packages.ingest.connectors.us_congress import FIRST_CONGRESS_COVERED, USCongressConnector
 from packages.ingest.connectors.us_voteview import CURRENT_CONGRESS, USVoteviewConnector
 from packages.ingest.connectors.wikidata import WikidataConnector
@@ -1033,6 +1033,31 @@ def run_cz_psp() -> dict[str, int]:
     person_ids = _import_roll_calls("CZ PSP", CZ_PSP_ID, "CZ", "psp", None, events, casts)
     placed = _score_chamber(CZ_PSP_ID, _periods(cz_psp.TERMS), "psp-svd",
                             ("ANO", "ANO2011", "ČSSD", "KSČM"), ("ODS", "TOP09"), also_right=("KDU-ČSL",))
+    return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
+
+
+def run_pt_assembleia() -> dict[str, int]:
+    """Portugal's Assembly since 2022, one placement per deputy per legislature,
+    from the Communists, Left Bloc, Livre and Greens to Chega, the Liberal
+    Initiative and CDS (PSD checked, not an anchor; PS governed with a majority
+    in 2022-24, so neither). Votes are per party, so a party's deputies share a
+    placement."""
+    events, casts = pt_assembleia.fetch_all()
+    person_ids = _import_roll_calls("PT Assembleia", PT_AR_ID, "PT", "assembleiapt", None, events, casts)
+    placed = _score_chamber(PT_AR_ID, {str(s.year): (s, e or date.today()) for _, s, e in pt_assembleia.LEGISLATURES.values()},
+                            "ptar-svd", ("PCP", "BE", "L", "PEV"), ("CH", "IL", "CDS-PP"), also_right=("PSD",))
+    return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
+
+
+def run_at_nationalrat() -> dict[str, int]:
+    """Austria's National Council since 2017, one placement per MP per period,
+    from the SPÖ and the Greens to the FPÖ (ÖVP checked, not an anchor). Votes
+    are per party, so a party's MPs share a placement; a period where they
+    split government/opposition rather than left/right is not stored."""
+    events, casts = at_nationalrat.fetch_all()
+    person_ids = _import_roll_calls("AT Nationalrat", AT_NR_ID, "AT", "parlat", None, events, casts)
+    placed = _score_chamber(AT_NR_ID, {str(s.year): (s, e or date.today()) for s, e in at_nationalrat.PERIODS.values()},
+                            "atnr-svd", ("S", "G"), ("F",), also_right=("V",))
     return {"members": len(person_ids), "roll_calls": len(events), "placed": placed}
 
 
@@ -2081,7 +2106,9 @@ def run_state_legislators() -> int:
 _SEATS = [("congreso", "Q18171345", "es"), ("senado", "Q18964326", "pt"), ("camara", "Q20058725", "pt"),
           ("assemblee", "Q3044918", "fr"), ("cacommons", "Q15964890", "fr"), ("ep", "Q27169", "en"),
           ("tweedekamer", "Q18887908", "nl"), ("clcamara", "Q18067639", "es"), ("hcdn", "Q18229570", "es"),
-          ("aureps", "Q18912794", "en"), ("mxdiputados", "Q18534310", "es")]
+          ("aureps", "Q18912794", "en"), ("mxdiputados", "Q18534310", "es"), ("sejm", "Q19269361", "pl"),
+          ("psp", "Q19803234", "cs"), ("folketing", "Q12311817", "da"), ("eduskunta", "Q17592486", "fi"),
+          ("oireachtas", "Q654291", "en"), ("assembleiapt", "Q19953703", "pt"), ("parlat", "Q17535155", "de")]
 
 
 def run_match_seats() -> dict[str, int]:
@@ -2341,7 +2368,7 @@ if __name__ == "__main__":
     result = {
         "world": run_world, "history": run_vote_history, "states": run_state_legislators,
         "bills": run_bills, "scores-history": run_scores_history, "brazil": run_brazil,
-        "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "se": run_se_riksdag, "it": run_it_camera, "nl": run_nl_tweede_kamer, "cl": run_cl_camara, "ar": run_ar_diputados, "au": run_au_reps, "mx": run_mx_diputados, "pl": run_pl_sejm, "ie": run_ie_dail, "fi": run_fi_eduskunta, "dk": run_dk_folketing, "no": run_no_storting, "ch": run_ch_nationalrat, "cz": run_cz_psp, "br-bills": run_br_bills, "authority": run_authority_scores,
+        "brazil-scores": run_brazil_scores, "merge": run_merge_duplicates, "affiliations": run_affiliations, "eu": run_eu_parliament, "eu-scores": run_eu_scores, "code-votes": run_code_votes, "executive": run_executive_actions, "link-parties": run_link_parties, "bios": run_bio_estimates, "bios-native": run_bio_native, "fr-municipales": run_fr_municipales, "br-tse": run_br_tse, "uk-members": run_uk_members, "fi-kuntavaalit": run_fi_kuntavaalit, "genders": run_genders, "fix-parties": run_fix_parties, "party-countries": run_party_countries, "insights": run_insights, "photos": run_photos, "nokken-poole": run_nokken_poole, "uk": run_uk_commons, "ca": run_ca_commons, "de": run_de_bundestag, "fr": run_fr_assemblee, "br-senate": run_br_senate, "es": run_es_congreso, "se": run_se_riksdag, "it": run_it_camera, "nl": run_nl_tweede_kamer, "cl": run_cl_camara, "ar": run_ar_diputados, "au": run_au_reps, "mx": run_mx_diputados, "pl": run_pl_sejm, "ie": run_ie_dail, "fi": run_fi_eduskunta, "dk": run_dk_folketing, "no": run_no_storting, "ch": run_ch_nationalrat, "cz": run_cz_psp, "pt": run_pt_assembleia, "at": run_at_nationalrat, "br-bills": run_br_bills, "authority": run_authority_scores,
         "match-seats": run_match_seats, "pull-forms": run_pull_forms, "suggestions": run_suggestions, "suggestions-approve": run_suggestions_approve, "suggestions-reject": run_suggestions_reject,
         "report-fixed": lambda: _close_reports("fixed"), "report-rejected": lambda: _close_reports("rejected"),
     }.get(

@@ -104,3 +104,23 @@ def test_bill_titles_replace_reference_numbers() -> None:
     assert bill_title(None) is None
     assert cl_camara.bulletin("Boletín N° 17286-05") == "17286-05"
     assert cl_camara.bulletin("Otros") is None
+
+
+def test_party_vote_parsers() -> None:
+    from packages.ingest.connectors import at_nationalrat, pt_assembleia
+    assert at_nationalrat.parse_vote("<b>abgelehnt</b><br>Dafür: FPÖ, NEOS, dagegen: ÖVP, SPÖ, GRÜNE") == \
+        {"F": "yes", "N": "yes", "V": "no", "S": "no", "G": "no"}
+    assert at_nationalrat.parse_vote("angenommen<br>Dafür: V, S, F, G, N. Dagegen: -") == dict.fromkeys("VSFGN", "yes")
+    assert at_nationalrat.parse_vote("in dritter Lesung <b>einstimmig</b> angenommen") == "unanimous"
+    assert at_nationalrat.parse_vote("wechselnde Mehrheiten (teils einstimmig, teils mehrstimmig (dafür: V, F))") is None
+    assert at_nationalrat.parse_vote("Einlangen im Bundesrat") is None
+    assert pt_assembleia.parse_detail("A Favor: <I>PSD</I>, <I> CH</I><BR>Contra:<I>PCP</I>, <I>2-Ana Silva (PS)</I><BR>Abstenção: <I>PS</I>") == \
+        {"PSD": "yes", "CH": "yes", "PCP": "no", "PS": "abstain"}
+
+
+def test_dk_member_and_no_dates() -> None:
+    from datetime import date as d
+    from packages.ingest.connectors import dk_folketing, no_storting
+    m = dk_folketing.member({"navn": "Ida Auken", "biografi": "<member><partyShortname>S</partyShortname><born>22-04-1978</born></member>"})
+    assert m == {"name": "Ida Auken", "party": "S", "birth_date": d(1978, 4, 22)}
+    assert no_storting.ms_date("/Date(-401493600000+0200)/") == d(1957, 4, 12)  # before 1970 (Windows can't use fromtimestamp)
