@@ -274,8 +274,9 @@ def get_politician_terms(person_id: UUID) -> list[TermOut]:
 @router.get("/{person_id}/stats", response_model=StatsOut)
 def get_politician_stats(person_id: UUID) -> StatsOut:
     """Vote counts, how often they vote with their party, and bills.
-    Party line: their yes/no votes in the two years before their last vote,
-    compared with the majority of members who share their current party.
+    Party line: their last 300 yes/no votes, compared with the majority of
+    members who share their current party (a long career's two years of votes
+    was 360k rows to compare and 4-16s on the live database).
     """
     with get_session() as session:
         counts = session.execute(
@@ -295,7 +296,7 @@ def get_politician_stats(person_id: UUID) -> StatsOut:
                 ),
                 mine AS MATERIALIZED (
                     SELECT vc.vote_event_id, vc.option FROM vote_cast vc JOIN vote_event e ON e.id = vc.vote_event_id
-                    WHERE vc.person_id = :p AND vc.option IN ('yes', 'no') AND e.date >= CAST(:last AS date) - 730
+                    WHERE vc.person_id = :p AND vc.option IN ('yes', 'no') ORDER BY e.date DESC LIMIT 300
                 ),
                 -- MATERIALIZED pins the order: everyone's votes on their few hundred roll
                 -- calls first, then filter to party mates. Left to itself the planner
@@ -316,7 +317,7 @@ def get_politician_stats(person_id: UUID) -> StatsOut:
                 FROM mine JOIN maj ON maj.vote_event_id = mine.vote_event_id
                 """
             ),
-            {"p": person_id, "last": counts[5]},
+            {"p": person_id},
         ).one() if counts[5] else (None, 0)
         bills = session.execute(
             select(func.count(), func.count(Bill.enacted_date))
