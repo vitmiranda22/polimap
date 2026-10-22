@@ -1,6 +1,7 @@
 import { Archivo, IBM_Plex_Mono, Public_Sans } from "next/font/google";
 import "./globals.css";
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import SiteFooter from "./components/SiteFooter";
 import { I18nProvider } from "./components/I18n";
 import { getLang, getT } from "@/lib/i18n-server";
@@ -31,6 +32,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {children}
           <SiteFooter />
         </I18nProvider>
+        <Analytics /* anonymous visit counts, no cookies (see the privacy page) */ />
       </body>
     </html>
   );

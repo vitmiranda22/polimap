@@ -19,7 +19,7 @@ export default function PrivacyPage() {
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-2xl font-extrabold text-ink">Visitors</h2>
           <ul className="flex list-disc flex-col gap-2 pl-5">
-            <li>No account, no tracking, no advertising, no third-party analytics.</li>
+            <li>No account, no advertising, no tracking across sites.</li>
             <li>
               One cookie, <code className="font-mono text-sm">lang</code>, remembers the language you picked. It holds only that
               choice and lasts a year.
@@ -32,6 +32,11 @@ export default function PrivacyPage() {
             <li>
               To stop spam, each report or suggestion is stored with a scrambled (hashed) form of the sender&apos;s internet address,
               never the address itself.
+            </li>
+            <li>
+              We count visits with Vercel Web Analytics: which pages are read, the country and type of device, and the site you came
+              from. It uses no cookies and stores nothing that identifies you, and the counts can&apos;t follow you from one day or site
+              to the next.
             </li>
             <li>
               Our servers keep short-lived technical logs (addresses and pages requested) to keep the site running and stop abuse,
